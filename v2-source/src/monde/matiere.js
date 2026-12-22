@@ -29,6 +29,7 @@ ECLAIRAGE = ECLAIRAGE.replace(OMBRE_DIR, 'directLight.color *= mix(( directLight
 /* Lumière chaude de la lanterne du joueur, calculée ici pour ne pas multiplier les lumières three.js */
 const LANTERNE = /* glsl */`
   if (uLanterne.w > 0.) { vec3 lv = uLanterne.xyz - vMonde; float ld = length(lv); float la = uLanterne.w * pow(sat(1. - ld / 22.), 2.2) / (1. + ld * ld * .045); vec3 ln = normalize((viewMatrix * vec4(lv, 0.)).xyz); reflectedLight.directDiffuse += uLanterneCol * la * sat(dot(normal, ln) * .7 + .3) * material.diffuseColor; }
+  for (int k = 0; k < 6; k++) { if (k >= uNbLampes) break; vec3 lv = uLampes[k].xyz - vMonde; float d2 = dot(lv, lv); if (d2 > 196.) continue; float ld = sqrt(d2); float la = uLampes[k].w * pow(1. - ld / 14., 2.) / (.55 + d2 * .10); vec3 ln = (viewMatrix * vec4(lv / max(ld, 1e-3), 0.)).xyz; reflectedLight.directDiffuse += uLanterneCol * la * sat(dot(normal, ln) * .72 + .28) * mix(.55, 1., gOcc) * material.diffuseColor; }
 `;
 
 const PROJ = opts => /* glsl */`
@@ -61,12 +62,12 @@ export function matiere(opts = {}) {
   if (opts.feuille && opts.a2c !== false) { m.alphaToCoverage = true; }
   m.onBeforeCompile = s => {
     brancher(s); if (opts.uniformes) Object.assign(s.uniforms, opts.uniformes);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${COMMUN}${VENT}\nvarying vec3 vMonde; varying vec3 vLocal; varying vec3 vNLocal;\n${opts.parsV || ''}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${COMMUN}${VENT}\nvarying vec3 vMonde; varying vec3 vLocal; varying vec3 vNLocal;\n${opts.matiere === 'bois' ? 'varying vec2 vFil;' : ''}${opts.parsV || ''}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\nvNLocal = objectNormal;${opts.normaleV || ''}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvLocal = position;\n${opts.debutV || ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvLocal = position;\n${opts.matiere === 'bois' ? 'vFil = uv;' : ''}${opts.debutV || ''}`)
       .replace('#include <project_vertex>', PROJ(opts))
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition = pm;');
-    let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${COMMUN}${OMBRES}\nuniform sampler2D uObjetTex, uSolTex;\nvarying vec3 vMonde; varying vec3 vLocal; varying vec3 vNLocal;\n${opts.parsF || ''}`)
+    let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${COMMUN}${OMBRES}\nuniform sampler2D uObjetTex, uSolTex;\nvarying vec3 vMonde; varying vec3 vLocal; varying vec3 vNLocal;\n${opts.matiere === 'bois' ? 'varying vec2 vFil;' : ''}${opts.parsF || ''}`)
       .replace('#include <lights_lambert_pars_fragment>', LUMIERE)
       .replace('#include <lights_fragment_begin>', ECLAIRAGE)
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>
@@ -84,7 +85,7 @@ export function matiere(opts = {}) {
         #endif
         float dCam = length(cameraPosition - vMonde); float presDe = 1. - smoothstep(5., 26., dCam);
         ${opts.matiere ? `if (presDe > 0.) { vec3 an = abs(vNLocal); an /= (an.x + an.y + an.z + 1e-4); vec3 q = vLocal * ${(opts.echelleMat ?? 1).toFixed(3)};
-          float g = ${{ bois: 'texture2D(uObjetTex, vec2(q.x + q.z * .37, q.y) * .55).r * (an.x + an.z) + texture2D(uObjetTex, vec2(q.z, q.x) * .55).r * an.y', peint: 'texture2D(uObjetTex, q.zy * .6).g * an.x + texture2D(uObjetTex, q.xz * .6).g * an.y + texture2D(uObjetTex, q.xy * .6).g * an.z', tissu: 'texture2D(uObjetTex, q.zy * 2.2).b * an.x + texture2D(uObjetTex, q.xz * 2.2).b * an.y + texture2D(uObjetTex, q.xy * 2.2).b * an.z', roche: 'texture2D(uSolTex, q.zy * .28).b * an.x + texture2D(uSolTex, q.xz * .28).b * an.y + texture2D(uSolTex, q.xy * .28).b * an.z' }[opts.matiere]};
+          float g = ${{ bois: 'mix(texture2D(uObjetTex, vFil * vec2(.60, .22)).r, texture2D(uObjetTex, vFil * vec2(.21, .09) + .3).r, .4)', peint: 'texture2D(uObjetTex, q.zy * .6).g * an.x + texture2D(uObjetTex, q.xz * .6).g * an.y + texture2D(uObjetTex, q.xy * .6).g * an.z', tissu: 'texture2D(uObjetTex, q.zy * 2.2).b * an.x + texture2D(uObjetTex, q.xz * 2.2).b * an.y + texture2D(uObjetTex, q.xy * 2.2).b * an.z', roche: 'texture2D(uSolTex, q.zy * .28).b * an.x + texture2D(uSolTex, q.xz * .28).b * an.y + texture2D(uSolTex, q.xy * .28).b * an.z' }[opts.matiere]};
           diffuseColor.rgb *= 1. + (g - .5) * ${(opts.forceMat ?? 0.5).toFixed(2)} * presDe; }` : ''}
         ${opts.fragment || ''}`)
       .replace('#include <map_fragment>', opts.feuille ? 'vec4 tex_ = texture2D(map, vMapUv); if (vMapUv.x < -.5) { tex_ = vec4(1.); } else if (vMapUv.x < 0.) discard; diffuseColor *= tex_;' : '#include <map_fragment>')

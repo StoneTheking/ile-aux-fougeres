@@ -9,7 +9,7 @@ const LEVER = 6.0, COUCHER = 18.9;
 
 /* zen, mil, hor : ciel ; lum : couleur et force de l'astre ; amb/sol : lumière d'ambiance haut/bas ; lueur : halo ; nc/no : nuage éclairé / à l'ombre ; bb : brume basse ; expo */
 const E = (h, o) => ({ h, ...o });
-const NUIT = { zen: '#050b22', mil: '#0c1a3e', hor: '#1b2f58', lum: '#93aef2', li: 0.62, amb: '#3d58a6', sol: '#1c2747', ai: 0.62, lueur: '#000000', nc: '#5a6c9c', no: '#18223f', bb: 0.55, expo: 1.18, nuit: 1 };
+const NUIT = { zen: '#040d26', mil: '#0a1f45', hor: '#19375f', lum: '#93aef2', li: 0.62, amb: '#3a62ad', sol: '#1a2a48', ai: 0.62, lueur: '#000000', nc: '#5a6c9c', no: '#18223f', bb: 0.55, expo: 1.18, nuit: 1 };
 const ETAPES = [
   E(0, NUIT), E(4.7, NUIT),
   E(5.7, { zen: '#243a78', mil: '#8a7fb4', hor: '#f0a88c', lum: '#ff9a62', li: 0.5, amb: '#8791cf', sol: '#5c4a58', ai: 0.8, lueur: '#ff7a48', nc: '#ffab92', no: '#5f5a92', bb: 1.25, expo: 1.1, nuit: 0.35 }),
@@ -52,7 +52,7 @@ export class Ciel {
             float az = atan(v.z, v.x) / 6.28318; float el = asin(clamp(v.y, -1., 1.));
             for (int k = 0; k < 2; k++) {
               float ec = k == 0 ? .235 : .50; vec2 q = vec2(az * (k == 0 ? 4. : 2.) + uDecalNuage.x * (k == 0 ? 1.1 : 2.2) + float(k) * .37, 1. - (el + .012) / ec); if (q.y < .0 || q.y > 1.) continue;
-              vec3 t = texture2D(uCumulus, q).rgb; float a = t.r * (k == 0 ? .92 : .97); if (a < .01) continue;
+              float per = k == 0 ? 4. : 2.; vec2 gx = dFdx(q), gy = dFdy(q); gx.x -= per * floor(gx.x / per + .5); gy.x -= per * floor(gy.x / per + .5); vec3 t = textureGrad(uCumulus, q, gx, gy).rgb; float a = t.r * (k == 0 ? .92 : .97); if (a < .01) continue;
               vec2 n2 = t.gb * 2. - 1.; vec3 dr = normalize(vec3(-v.z, 0., v.x)), av = normalize(vec3(v.x, 0., v.z)); vec3 nn = normalize(dr * n2.x + vec3(0., 1., 0.) * (n2.y + .12) - av * sqrt(max(1. - dot(n2, n2), .05)) * .75);
               float ecl2 = sat(dot(nn, uSoleil) * .62 + .42 + n2.y * .16); ecl2 = mix(ecl2, floor(ecl2 * 5. + .5) / 5., .45) * smoothstep(1.02, .72, q.y + .10); vec3 cc = mix(uNo, uNc * 1.06, ecl2);
               float br = 1. - smoothstep(.35, .98, t.r + (1. - length(n2)) * .55); cc += (uLueur * 1.1 + .10 * (1. - uNuit)) * br * contre * 3.; vec3 loinC = couleurCiel(v); cc = mix(cc, loinC, (k == 0 ? .42 : .16) + .5 * smoothstep(.10, .0, el)); c = mix(c, cc, a); voile = max(voile, a); }

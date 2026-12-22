@@ -90,7 +90,7 @@ def boite(M, t, c=(0, 0, 0), R=ID, col=(1, 1, 1), b=None, ao=1., fuseau=(1, 1), 
                 a, b_, c_ = (idx[(sx, sy, sz, k)] for k in range(3)); F.append((a, b_, c_) if np.dot(np.cross(P[b_] - P[a], P[c_] - P[a]), (sx, sy, sz)) > 0 else (a, c_, b_))
     F = np.array(F); F[nf:] += 24; P = np.array(P); P = np.vstack([P, P]); NN = NN + NN; k = (P[:, 1] / (2 * h[1]) + .5)[:, None]; P[:, [0, 2]] *= 1 + (np.array(fuseau) - 1) * k
     col = np.asarray(col, float); col = np.vstack([np.tile(col, (24, 1)), np.tile(np.minimum(col * (1 + use) + use * .05, 1), (24, 1))])
-    a_ = ao if np.ndim(ao) == 0 else np.interp(k[:, 0], [0, 1], ao); R = np.asarray(R); M.ajouter(P @ R.T + c, F, np.array(NN) @ R.T, col, a_, j=None if os is None else np.tile([os, 0, 0, 0], (48, 1))); return M
+    a_ = ao if np.ndim(ao) == 0 else np.interp(k[:, 0], [0, 1], ao); R = np.asarray(R); ax = int(np.argmax(h)); fil = np.c_[P.sum(1) - P[:, ax] + rng.random() * 9, P[:, ax] + rng.random() * 9]; M.ajouter(P @ R.T + c, F, np.array(NN) @ R.T, col, a_, u=fil, j=None if os is None else np.tile([os, 0, 0, 0], (48, 1))); return M
 
 def tube(M, ch, r, col, n=8, ao=1., bout=(True, True), aplat=None, bruit=0., os=None, uv=None, vrille=0.):
     """tube lisse le long d'un chemin ; r et col peuvent varier le long"""
@@ -245,7 +245,10 @@ class Export:
         return s.mats.index(n)
     def _prim(s, M, mat, peau):
         t = M.tab() if isinstance(M, Maille) else M
-        p, n, c, u, f = t['p'], t['n'], t['c'], t['u'], t['f']; b = np.zeros((len(p), 4), 'i1'); b[:, :3] = np.round(norm(n) * 127); s.total += len(f)
+        p, n, c, u, f = t['p'], t['n'], t['c'], t['u'], t['f']
+        if mat == 'bois': u = np.where(u[:, :1] < -.5, np.c_[p[:, 0] + .37 * p[:, 2] + 20, p[:, 1] + 20], u)   # fil du bois
+        elif mat not in ('plante', 'jardin') and not peau: u = np.full_like(u, -1.) if mat != 'image' else u
+        b = np.zeros((len(p), 4), 'i1'); b[:, :3] = np.round(norm(n) * 127); s.total += len(f)
         at = dict(POSITION=s._acc(p.astype('<f4'), 5126, 'VEC3', bornes=True, cible=34962), NORMAL=s._acc(np.round(np.c_[norm(n), np.zeros(len(n))] * 1.)[:, :3].astype('<f4') if False else norm(n).astype('<f4'), 5126, 'VEC3', cible=34962), COLOR_0=s._acc(np.round(np.clip(c, 0, 1) * 65535).astype('<u2'), 5123, 'VEC4', True, 34962))
         if (u > -.5).any(): at['TEXCOORD_0'] = s._acc(u.astype('<f4'), 5126, 'VEC2', cible=34962)
         if peau: at['JOINTS_0'] = s._acc(t['j'].astype('u1'), 5121, 'VEC4', cible=34962); at['WEIGHTS_0'] = s._acc(np.round(t['w'] * 65535).astype('<u2'), 5123, 'VEC4', True, 34962)

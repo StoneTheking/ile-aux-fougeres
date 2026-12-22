@@ -23,6 +23,7 @@ export const U = {
   uProfEau: { value: 0 },
   uOmbreCentre: { value: new THREE.Vector4(0, 0, 0, 50) },
   uLanterne: { value: new THREE.Vector4(0, -999, 0, 0) }, uLanterneCol: { value: new THREE.Color(1, 0.62, 0.28) },
+  uLampes: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -999, 0, 0)) }, uNbLampes: { value: 0 }, // lanternes du décor les plus proches
   uHoule: { value: 1 },
   uJoueur: { value: new THREE.Vector3() },
   uLagune: { value: new THREE.Vector3() },
@@ -31,7 +32,7 @@ export const U = {
 export const COMMUN = /* glsl */`
 uniform float uT, uBrume, uBrumeBasse, uNuit, uSousEau, uProfEau, uCouverture;
 uniform vec3 uVent, uSoleil, uDirSoleil, uDirLune, uSoleilCol, uZenith, uMilieu, uHorizon, uLueur, uLanterneCol;
-uniform vec4 uDecalNuage, uLanterne;
+uniform vec4 uDecalNuage, uLanterne, uLampes[6]; uniform int uNbLampes;
 uniform vec2 uVentPos;
 uniform sampler2D uBruit;
 float sat(float x){ return clamp(x, 0., 1.); }
