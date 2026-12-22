@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { matiere } from './matiere.js';
 import { SOL } from './glsl.js';
-import { alea } from '../noyau/util.js';
+import { alea, ecartAngle } from '../noyau/util.js';
+import { hauteur, biome, pente } from './donnees.js';
 
 function brins(nb, larg, haut, seg, g, epars = 1) {
   const r = alea(g), p = [], h = [], idx = [], n = [];
@@ -19,7 +20,7 @@ export class Herbe {
     const n3 = Math.round(50 + 70 * d); if (d > 0.3) this.c = this.couche(brins(6, 0.13, 0.62, 1, 9, 3.4), n3, 1.75, n2 * 0.36, n3 * 0.875);
   }
   couche(geo, n, pas, interieur, exterieur) {
-    const c = new Float32Array(n * n * 2); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { c[(j * n + i) * 2] = i; c[(j * n + i) * 2 + 1] = j; } geo.setAttribute('aCase', new THREE.InstancedBufferAttribute(c, 2)); geo.instanceCount = n * n;
+    const cases = new THREE.InstancedBufferAttribute(new Float32Array(n * n * 2), 2); cases.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aCase', cases); geo.instanceCount = 0;
     const uni = { uCentreH: { value: new THREE.Vector2() } };
     const mat = matiere({ couleurs: false, double: true, trans: 0.55, douce: 0.5, uniformes: uni,
       parsV: SOL + `uniform sampler2D uRelief; uniform vec2 uCentreH; uniform vec3 uJoueur; attribute vec2 aH, aCase; varying vec3 vCol; varying float vHau; float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`,
@@ -40,7 +41,21 @@ export class Herbe {
     // la normale calculée ci-dessus ne doit pas être inversée au dos des brins
     const o = mat.onBeforeCompile; mat.onBeforeCompile = s => { o(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); };
     const cle = `herbe${n}_${pas}_${interieur}`; mat.customProgramCacheKey = () => cle;
-    const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.uni = uni; this.groupe.add(m); return m;
+    const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.uni = uni; m.cases = cases; m.n = n; m.pas = pas; m.r0 = interieur; m.r1 = exterieur; this.der = null; this.groupe.add(m); return m;
   }
-  maj(cam) { const x = cam.position.x, z = cam.position.z, d = cam.matrixWorld.elements; for (const m of this.groupe.children) m.uni.uCentreH.value.set(x - d[8] * 0, z - d[10] * 0); this.groupe.visible = cam.position.y < 175; }
+  maj(cam) {
+    const x = cam.position.x, z = cam.position.z; for (const m of this.groupe.children) m.uni.uCentreH.value.set(x, z); this.groupe.visible = cam.position.y < 175; if (!this.groupe.visible) return;
+    const e = cam.matrixWorld.elements, cap = Math.atan2(-e[8], -e[10]), site = Math.asin(Math.min(1, Math.max(-1, -e[9]))), D = this.der; if (D && Math.abs(ecartAngle(cap, D.cap)) < 0.13 && Math.abs(site - D.site) < 0.13 && Math.hypot(x - D.x, z - D.z) < 0.6 && cam.fov === D.fov) return; this.der = { cap, site, x, z, fov: cam.fov };
+    // seules les touffes devant le regard, et là où l'herbe pousse, sont envoyées à la carte graphique
+    const th = Math.tan(cam.fov * Math.PI / 360) * cam.aspect, plonge = Math.min(Math.abs(site) + cam.fov * Math.PI / 360, 1.5), demi = Math.atan(th / Math.max(0.08, Math.cos(plonge))) + 0.24, cs = Math.cos(Math.min(demi, Math.PI)), dx0 = Math.sin(cap), dz0 = Math.cos(cap);
+    for (const m of this.groupe.children) {
+      const { n, pas, r0, r1 } = m, a = m.cases.array, i0 = Math.ceil(x / pas - n / 2), j0 = Math.ceil(z / pas - n / 2), ri = Math.max(0, r0 * 0.8 - pas - 0.7), re = r1 + pas + 0.7; let k = 0;
+      for (let j = j0; j < j0 + n; j++) for (let i = i0; i < i0 + n; i++) {
+        const px = i * pas - x, pz = j * pas - z, d = Math.hypot(px, pz); if (d < ri || d > re) continue; if (d > 2.6 && px * dx0 + pz * dz0 < d * cs) continue;
+        const X = i * pas, Z = j * pas; if (biome(X, Z, 0) > 0.62 && biome(X + 1, Z + 1, 0) > 0.62) continue; const h = hauteur(X, Z); if (h < 1.3) continue; if (biome(X, Z, 2) > 0.75) continue; if (h > 60 && pente(X, Z) > 0.95) continue;
+        a[k * 2] = ((i % n) + n) % n; a[k * 2 + 1] = ((j % n) + n) % n; k++;
+      }
+      m.geometry.instanceCount = k; m.visible = k > 0; m.cases.clearUpdateRanges(); m.cases.addUpdateRange(0, k * 2); m.cases.needsUpdate = true;
+    }
+  }
 }

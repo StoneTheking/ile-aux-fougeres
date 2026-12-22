@@ -5,6 +5,7 @@ import { recette, profondeurPlante, modele } from '../noyau/modeles.js';
 import { alea, lisse, lerp } from '../noyau/util.js';
 import { G } from '../noyau/etat.js';
 import { chemin } from './donnees.js';
+import { Lointains } from './lointains.js';
 
 /* n : variantes, d : bascules L0→L1→L2→disparition, ombre, tronc : rayon de collision, enf : enfoncement, pente : s'incline avec le sol */
 const FICHES = {
@@ -17,13 +18,14 @@ const FICHES = {
   galet: { n: 3, d: [7, 18, 55], mineral: 1, pente: 1, ramasse: 'galet' }, coquillage: { n: 1, d: [7, 16, 50], mineral: 1, pente: 1, ramasse: 'coquillage' }, coquille: { n: 1, d: [7, 16, 50], mineral: 1, pente: 1, ramasse: 'coquille' }, etoile: { n: 2, d: [8, 18, 55], mineral: 1, pente: 1, ramasse: 'etoile' },
 };
 export const FRUITS = ['pomme', 'orange', 'citron', 'cerise', 'baie'];
+const LOINTAINS = ['jungle', 'feuillu', 'pin', 'cerisier', 'pommier', 'oranger', 'citronnier']; // au-delà de d[1] × 1,2 : une image
 const TUILE = 48, REPOUSSE = 240;
 
 export class Nature {
   async charger(avance) {
     const [v, m, a] = await Promise.all([modele('vegetation', avance), modele('mineraux', avance), fetch(chemin('monde/ancres.json')).then(r => r.json())]); this.mv = v; this.mm = m; this.ancres = a;
   }
-  construire(scene) {
+  construire(scene, gl) {
     this.scene = scene; this.groupe = new THREE.Group(); scene.add(this.groupe); this.tuiles = new Map(); this.lots = []; this.arbresFruit = []; this.ramassables = []; this.troncs = new Map(); this.rochers = [];
     const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), p = new THREE.Vector3(), s = new THREE.Vector3(), M = new THREE.Matrix4(), c = new THREE.Color(), r = alea(99);
     for (const [nom, f] of Object.entries(FICHES)) {
@@ -53,7 +55,8 @@ export class Nature {
     this.fruits = {}; for (const f of FRUITS) {
       const mat = recette('uni', { vent: 'plante', parsV: 'attribute vec3 aPied;', pied: 'pied = aPied;', cle: 'fruit' }), g = this.mm.geo(f).clone(), cap = 900, m = new THREE.InstancedMesh(g, mat, cap); m.pied = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); m.pied.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aPied', m.pied); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; this.groupe.add(m); this.fruits[f] = m;
     }
-    this.der = { x: 1e9, z: 1e9, lx: 0, lz: 0, ly: 0, im: -99 }; this.frustum = new THREE.Frustum(); this.camL = new THREE.PerspectiveCamera(); this.sph = new THREE.Sphere(); this.dir = new THREE.Vector3(); this.echelle = 1; this.lointain = [];
+    this.der = { x: 1e9, z: 1e9, lx: 0, lz: 0, ly: 0, im: -99 }; this.frustum = new THREE.Frustum(); this.camL = new THREE.PerspectiveCamera(); this.sph = new THREE.Sphere(); this.dir = new THREE.Vector3(); this.echelle = 1; this.lointain = []; this.images = new Lointains(gl, LOINTAINS.flatMap(nom => Array.from({ length: FICHES[nom].n }, (_, v) => ({ nom, v, geo: this.mv.geo(`${nom}_${v}_L1`) }))), 4200); this.groupe.add(this.images.mesh);
+    for (const t of this.tuiles.values()) for (const i of t.l) { const d = this.images.index.get(i.nom + i.v); if (d) i.im = [(d[0] + 1) * (i.m[12] * 7.3 % 1 > 0 && Math.floor(i.x * 3.7) % 2 ? -1 : 1), d[1], d[2], d[3]]; }
   }
   obstacle(x, z, r, haut) { const k = (x >> 2) + ',' + (z >> 2); let l = this.troncs.get(k); if (!l) this.troncs.set(k, l = []); l.push({ x, z, r, haut }); }
   /** troncs proches, pour les collisions */
@@ -64,17 +67,17 @@ export class Nature {
     d.x = cam.position.x; d.z = cam.position.z; d.lx = this.dir.x; d.ly = this.dir.y; d.lz = this.dir.z; d.im = G.image;
     const cl = this.camL; cl.fov = Math.min(cam.fov + 16, 120); cl.aspect = cam.aspect * 1.12; cl.near = 0.1; cl.far = 3000; cl.position.copy(cam.position); cl.quaternion.copy(cam.quaternion); cl.updateProjectionMatrix(); cl.updateMatrixWorld(); this.frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cl.projectionMatrix, cl.matrixWorldInverse));
     const zoom = Math.max(1, Math.tan(36 * Math.PI / 180) / Math.tan(cam.fov * Math.PI / 360)), ec = this.echelle * zoom;
-    for (const l of this.lots) l.n = 0; const X = cam.position.x, Y = cam.position.y, Z = cam.position.z, loin = this.lointain; loin.length = 0;
+    this.images.debut(); for (const l of this.lots) l.n = 0; const X = cam.position.x, Y = cam.position.y, Z = cam.position.z, loin = this.lointain; loin.length = 0;
     const poser = (i, o, k) => { const n = o.n++, a = o.mesh.instanceMatrix.array, b = n * 16, m = i.m; for (let q = 0; q < 16; q++) a[b + q] = m[q]; if (k < 1) for (let q = 0; q < 11; q++) if (q % 4 < 3) a[b + q] *= k; const c = o.mesh.instanceColor.array; c[n * 3] = i.c[0]; c[n * 3 + 1] = i.c[1]; c[n * 3 + 2] = i.c[2]; };
     for (const t of this.tuiles.values()) {
       const dt = Math.max(0, Math.hypot(t.x - X, t.z - Z) - TUILE * 0.72); this.sph.center.set(t.x, (t.y0 + t.y1) / 2, t.z); this.sph.radius = t.r; const vu = this.frustum.intersectsSphere(this.sph); if (!vu && dt > rayonOmbre * 0.8) continue;
       for (const i of t.l) {
         const f = i.lot[0].f; if (dt > f.d[2] * ec || !i.visible) continue; const dx = i.x - X, dz = i.z - Z, dy = i.y - Y, r = Math.sqrt(dx * dx + dz * dz + dy * dy) / Math.max(0.75, Math.min(i.e, 1.5)), max = f.d[2] * ec; if (r > max) continue;
         const L = r < f.d[0] * ec ? 0 : r < f.d[1] * ec ? 1 : 2, k = f.d[2] < 400 ? 1 - lisse(max * 0.78, max, r) : 1; if (k < 0.05) continue;
-        if (r < rayonOmbre) poser(i, i.lot[L], k); else if (vu) loin.push(i, L, k);
+        if (i.im && r > f.d[1] * 1.2 * ec) { if (vu) this.images.poser(i); continue; } if (r < rayonOmbre) poser(i, i.lot[L], k); else if (vu) loin.push(i, L, k);
       }
     }
-    for (const l of this.lots) l.nO = l.n; for (let q = 0; q < loin.length; q += 3) poser(loin[q], loin[q].lot[loin[q + 1]], loin[q + 2]);
+    this.images.fin(); for (const l of this.lots) l.nO = l.n; for (let q = 0; q < loin.length; q += 3) poser(loin[q], loin[q].lot[loin[q + 1]], loin[q + 2]);
     for (const l of this.lots) { const m = l.mesh; if (!m) continue; m.count = l.n; m.visible = l.n > 0; if (l.n) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, l.n * 16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, l.n * 3); m.instanceColor.needsUpdate = true; } }
     this.majFruits(cam);
   }
