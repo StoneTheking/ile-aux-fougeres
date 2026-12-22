@@ -248,6 +248,7 @@ def main():
     sable = np.maximum(sable, lisse(4.5, 1, np.abs(dl)) * .8 * lisse(.6, .3, n2)); sable = np.maximum(sable, lisse(12, 2, dg))
     use = lisse(2.3, .9, dch + (n3 - .5) * 1.3) * lisse(.75, .4, pente); place = lisse(12.5, 7.5, np.hypot(X - 118, Z - 224) + (n3 - .5) * 5); use = np.maximum(use * (1 - .9 * sable), place)
     for b in json.load(open(os.path.join(ICI, 'village.json')))['batiments']: use = np.maximum(use, lisse(b['rayon'] * .95, b['rayon'] * .6, np.hypot(X - b['pos'][0], Z - b['pos'][1]) + (n3 - .5) * 1.5))
+    for nom_, r_ in (('phare', 5.2), ('maisonPhare', 5.0)): use = np.maximum(use, lisse(r_, r_ * .8, np.hypot(X - L[nom_][0], Z - L[nom_][1])))
     ouest = lisse(40, -120, X + (n1 - .5) * 120); humide = np.clip(.25 + .55 * ouest + (n1 - .5) * .9 - .3 * lisse(35, 90, h) + .25 * lisse(50, 10, np.abs(dl)), 0, 1)
 
     # ------------------------------------------------------------ placement

@@ -247,7 +247,7 @@ class Export:
         t = M.tab() if isinstance(M, Maille) else M
         p, n, c, u, f = t['p'], t['n'], t['c'], t['u'], t['f']
         if mat == 'bois': u = np.where(u[:, :1] < -.5, np.c_[p[:, 0] + .37 * p[:, 2] + 20, p[:, 1] + 20], u)   # fil du bois
-        elif mat not in ('plante', 'jardin') and not peau: u = np.full_like(u, -1.) if mat != 'image' else u
+        elif mat not in ('plante', 'jardin', 'voile', 'souple') and not peau: u = np.full_like(u, -1.) if mat != 'image' else u
         b = np.zeros((len(p), 4), 'i1'); b[:, :3] = np.round(norm(n) * 127); s.total += len(f)
         at = dict(POSITION=s._acc(p.astype('<f4'), 5126, 'VEC3', bornes=True, cible=34962), NORMAL=s._acc(np.round(np.c_[norm(n), np.zeros(len(n))] * 1.)[:, :3].astype('<f4') if False else norm(n).astype('<f4'), 5126, 'VEC3', cible=34962), COLOR_0=s._acc(np.round(np.clip(c, 0, 1) * 65535).astype('<u2'), 5123, 'VEC4', True, 34962))
         if (u > -.5).any(): at['TEXCOORD_0'] = s._acc(u.astype('<f4'), 5126, 'VEC2', cible=34962)
