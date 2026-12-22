@@ -22,5 +22,6 @@ export class Decor {
     for (const t of ile.nature.palmier) { if (t.e < 0.72) continue; const a = r() * 6.283, d = 1.1 + r() * 2.4; if (r() < 0.55) mettre('palme', t.x + Math.cos(a) * d, t.z + Math.sin(a) * d, 0.8 + r() * 0.5); if (r() < 0.34) mettre('noix', t.x + Math.cos(a + 2) * d * 0.7, t.z + Math.sin(a + 2) * d * 0.7, 0.85 + r() * 0.35); }
     const mp = recette('uni', { double: true, cle: 'palme' }); for (const [k, l] of lots) { const nom = k.split('|')[0], me = new THREE.InstancedMesh(this.m.geo(nom), nom === 'palme' ? mp : recette('uni'), l.length); l.forEach(([m, v], i) => { me.setMatrixAt(i, m); me.setColorAt(i, c.setRGB(v, v * 0.98, v * 0.94)); }); me.computeBoundingSphere(); me.castShadow = me.receiveShadow = true; me.layers.enable(1); scene.add(me); this.lots.push(me); }
   }
-  maj(cam) { for (const m of this.lots) { const b = m.boundingSphere; m.visible = b.center.distanceTo(cam.position) < b.radius + 85; } }
+  maj(cam) { for (const m of this.groupes.decor.children) { const b = m.geometry.boundingSphere; m.visible = b.center.distanceTo(cam.position) < b.radius + 190; }
+    for (const m of this.lots) { const b = m.boundingSphere; m.visible = b.center.distanceTo(cam.position) < b.radius + 85; } }
 }

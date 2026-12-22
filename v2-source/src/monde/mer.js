@@ -26,7 +26,7 @@ const EAU_F = /* glsl */`
 uniform sampler2D uEauTex, uEcume; uniform vec2 uRideau; uniform vec3 uJoueur; uniform float uReflets; float uIle = 1.;
 /* relief de l'île reflété : on marche le long du rayon au-dessus de la carte des hauteurs */
 vec3 reflet(vec3 p, vec3 r){
-  r.y = max(r.y, .02); r = normalize(r); vec3 c = couleurCiel(r);
+  vec3 rc = normalize(vec3(r.x, max(r.y, .0) * .85 + .15, r.z)); r.y = max(r.y, .02); r = normalize(r); vec3 c = couleurCiel(rc); /* les facettes des vagues renvoient surtout le ciel, peu la brume de l'horizon */
   if (uReflets > .5) { float s = 3.; float t = 0.;
     for (int i = 0; i < 14; i++) { vec3 q = p + r * s; vec2 u = q.xz / 1200. + .5; if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) break; float h = texture2D(uRelief, u).r; if (h > .8 && h + 5. > q.y) { t = smoothstep(0., 11., h + 5. - q.y) * exp(-s / 340.) * uIle; c = mix(c, mix(mix(vec3(.055, .10, .045), vec3(.17, .16, .14), smoothstep(35., 80., h)) * (uSoleilCol * .75 + uZenith * .7), c, sat(s / 700.)), t); break; } s = s * 1.36 + 2.; } }
   return c;
@@ -69,7 +69,7 @@ export class Mer {
           float k = 1. - exp(-prof * .20); vec3 clair = vec3(.050, .62, .54), moyen = vec3(.006, .300, .335), noir = vec3(.004, .125, .180); vec3 eau = mix(clair, moyen, smoothstep(.0, .55, k)); eau = mix(eau, noir, smoothstep(.45, 1., k));
           float jour = .25 + .75 * max(uSoleil.y, 0.); vec3 col = eau * (lum * .62 * jour + uZenith * .55 + uMilieu * .22 + .012);
           float trav = pow(sat(dot(-V, uSoleil) * .5 + .5), 3.) * sat(yy * 1.1 + .22); col += vec3(.015, .46, .37) * lum * trav * .60; col += vec3(.02, .30, .25) * lum * crete * .5;
-          uIle = .12 + .88 * smoothstep(70., 12., s); vec3 R = reflect(-V, N); float fr = .02 + .98 * pow(1. - max(dot(V, N), 0.), 5.); fr = mix(fr, min(fr, .42), loin); fr = min(fr, .24 + .48 * smoothstep(-.06, .30, dot(V, N)) * smoothstep(-.05, .16, R.y)); vec3 ref = reflet(vP, R); /* à fleur d'eau, un rayon rasant rencontre une autre vague, pas l'horizon */ col = mix(col, ref, fr * .85);
+          uIle = .12 + .88 * smoothstep(70., 12., s); vec3 R = reflect(-V, N); float fr = .02 + .98 * pow(1. - max(dot(V, N), 0.), 5.); fr = mix(fr, min(fr, .42), loin); fr = min(fr, .24 + .48 * smoothstep(-.06, .30, dot(V, N)) * smoothstep(-.05, .16, R.y)); vec3 ref = reflet(vP, R); /* à fleur d'eau, un rayon rasant rencontre une autre vague, pas l'horizon */ float lr = dot(ref, vec3(.3, .6, .1)); ref = max(mix(vec3(lr), ref, 1.12), 0.); col = col * (1. - fr * .62) + ref * fr * .80;
           /* traînée de lumière et scintillements */
           vec3 Ng = normalize(vec3(N.x * 1.3, 1., N.z * 1.3)); col += eclats(Ng, V, 140.) * .55 * ombre; float sc = texture2D(uEauTex, (vP.xz + uRideau) * .13).b * texture2D(uEauTex, (vP.zx - uRideau * 1.3) * .171).b; col += eclats(Ng, V, 22.) * smoothstep(.40, .52, sc) * 1.7 * ombre * (1. - smoothstep(12., 90., dist));
           /* écume : moutons au large, crête qui casse, dentelle qui se défait, liseré au bord */

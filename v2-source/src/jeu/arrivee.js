@@ -21,7 +21,7 @@ export class Arrivee {
     G.heure = 17.4; G.heureFigee = true; const j = J.joueur; j.nage = false; j.v.set(0, 0, 0); J.mains.voulu = J.mains.id = 'mains'; J.mains.special = null; J.mains.cacher = false; for (const k in J.mains.o) J.mains.o[k].g.visible = false; J.ui.fermerAccueil(); J.ui.passer.classList.remove('cache'); const u = J.R.uFin; u.noir.value = 1; u.bleu.value = u.paup.value = u.hublot.value = u.flou.value = u.lunette.value = 0; this.cap = 0; this.lila = J.habitants.l.lila; this.lila.scene = true; this.lila.visible = false; J.nature.invalider();
   }
   maj(dt) {
-    if (presse('pause') || presse('valider') || presse('annuler')) { consommer('pause'); consommer('valider'); this.finir(true); return; }
+    if (this.t > 0.5 && (presse('pause') || presse('valider') || presse('annuler'))) { /* l'appui qui lance la partie ne doit pas la passer */ consommer('pause'); consommer('valider'); this.finir(true); return; }
     this.t += dt; const J = this.J, t = this.t, cam = J.R.cam, u = J.R.uFin, un = (k, a, f) => { if (t >= a && !this.fait[k]) { this.fait[k] = 1; f(); } }, dit = TEXTES.find(q => t >= q[0] && t < q[1]); J.ui.sousTitre(dit?.[2], dit?.[3]); if (dit?.[2] === 'Le passeur' && t < 5.8) this.voix(dt, this.passeur, 0.58); if (dit?.[2] === 'Lila') this.voix(dt, this.lila, 1.55, dit);
     const j = J.joueur, L = this.lit, sol = hauteur(L.x, L.z); J.mains.special = null; let mains = false;
     if (t < 8.6) { // sur la barque du passeur, au large
