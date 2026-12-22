@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { pathToFileURL } from 'node:url';
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
-const [W, H] = arg('taille', '960x540').split('x').map(Number), dossier = arg('sortie', '/tmp/claude-0/s/079841231457/scratchpad/cap'), url = arg('url', 'http://127.0.0.1:5173/?essai=1');
+const [W, H] = arg('taille', '960x540').split('x').map(Number), dossier = arg('sortie', process.env.CAPTURES || 'captures'), url = arg('url', 'http://127.0.0.1:5173/?essai=1');
 const { default: scenes } = await import(pathToFileURL(process.argv[2]).href);
 const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const page = await nav.newPage({ viewport: { width: W, height: H } }); const journal = [];

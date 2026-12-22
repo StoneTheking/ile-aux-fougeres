@@ -9,7 +9,7 @@ const LEVER = 6.0, COUCHER = 18.9;
 
 /* zen, mil, hor : ciel ; lum : couleur et force de l'astre ; amb/sol : lumière d'ambiance haut/bas ; lueur : halo ; nc/no : nuage éclairé / à l'ombre ; bb : brume basse ; expo */
 const E = (h, o) => ({ h, ...o });
-const NUIT = { zen: '#040d26', mil: '#0a1f45', hor: '#19375f', lum: '#93aef2', li: 0.62, amb: '#3a62ad', sol: '#1a2a48', ai: 0.62, lueur: '#000000', nc: '#5a6c9c', no: '#18223f', bb: 0.55, expo: 1.18, nuit: 1 };
+const NUIT = { zen: '#040d26', mil: '#0a1f45', hor: '#19375f', lum: '#93aef2', li: 0.86, amb: '#4670bd', sol: '#22355a', ai: 0.98, lueur: '#000000', nc: '#5a6c9c', no: '#18223f', bb: 0.55, expo: 1.22, nuit: 1 };
 const ETAPES = [
   E(0, NUIT), E(4.7, NUIT),
   E(5.7, { zen: '#243a78', mil: '#8a7fb4', hor: '#f0a88c', lum: '#ff9a62', li: 0.5, amb: '#8791cf', sol: '#5c4a58', ai: 0.8, lueur: '#ff7a48', nc: '#ffab92', no: '#5f5a92', bb: 1.25, expo: 1.1, nuit: 0.35 }),
