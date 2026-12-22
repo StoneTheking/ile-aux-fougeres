@@ -107,6 +107,10 @@ def taverne():
     E0 = np.array([0, Y0 + ph + .46, Z + .44]); lame(B['peint'], E0 + [0, .06, 0], rx(-.08), (3.7, .58, .09), lin('#2c4a4a')); lame(B['peint'], E0 + [0, .06, -.03], rx(-.08), (3.95, .76, .07), OR); B.rep['enseigne'] = E0 + [0, .07, .075]
     # ---- intérieur, objet à part : affiché seulement de près
     D, B = B, Bati(); M = B['bois']
+    # plinthes : elles couvrent le haut du soubassement
+    for s in (-1, 1):
+        for k in range(4): boite(M, (.20, .22, 2 * Z / 4 * .99), (s * (X - .25), Y0 + .08, -Z + (k + .5) * Z / 2), ID, teinte(POUTRE), b=.03)
+        boite(M, (X - 1.25, .22, .20), (s * (X + 1.15) / 2, Y0 + .08, Z - .25), ID, teinte(POUTRE), b=.03); boite(M, (X * .99, .22, .20), (s * X / 2, Y0 + .08, -Z + .25), ID, teinte(POUTRE), b=.03)
     # comptoir
     for i in range(9): lame(M, (-3.55 + i * .5, Y0 + .55, -3.35), rz(math.pi / 2), (1.05, .49, .07), teinte(BOIS, .14))
     for i in range(3): lame(M, (.84, Y0 + .55, -3.6 - i * .36), ry(math.pi / 2) @ rz(math.pi / 2), (1.05, .35, .07), teinte(BOIS, .14))

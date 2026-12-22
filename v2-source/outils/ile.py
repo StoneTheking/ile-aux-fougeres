@@ -235,6 +235,8 @@ def main():
         hc = ndi.gaussian_filter1d(bilin(h, ch[:, 0], ch[:, 1]), 7, mode='nearest'); t = cKDTree(ch); dd, k = t.query(np.c_[X.ravel(), Z.ravel()], distance_upper_bound=9); ok = np.isfinite(dd); k = np.where(ok, k, 0)
         dd = np.where(ok, dd, 99).reshape(h.shape); cible = hc[k].reshape(h.shape); w = lisse(6.5, 1.7, dd) * np.where(eau_douce, 0, 1); h = melange(h, cible, w)
         pente = np.abs(np.gradient(bilin(h, ch[:, 0], ch[:, 1]))); print(f'chemin {nom}: {len(ch)} m, pente max {pente.max():.2f}, 95% {np.quantile(pente, .95):.2f}')
+    for nom in ('sommet', 'nord', 'falaise', 'phare'):  # second passage : marche régulière au milieu du sentier, même dans les lacets serrés
+        ch = chemins[nom]; hc = ndi.gaussian_filter1d(bilin(h, ch[:, 0], ch[:, 1]), 5, mode='nearest'); dd, k = cKDTree(ch).query(np.c_[X.ravel(), Z.ravel()], distance_upper_bound=5); ok = np.isfinite(dd); k = np.where(ok, k, 0); h = melange(h, hc[k].reshape(h.shape), lisse(3.6, 1.2, np.where(ok, dd, 99).reshape(h.shape)) * np.where(eau_douce, 0, 1))
     tous = np.vstack(list(chemins.values())); dch = cKDTree(tous).query(np.c_[X.ravel(), Z.ravel()], distance_upper_bound=60)[0].reshape(h.shape); dch = np.where(np.isfinite(dch), dch, 60)
     # accès du ponton : fond assez profond
     qx, qz = L['quai']; axeq = lisse(16, 7, np.abs(X - qx)) * lisse(qz + 8, qz + 40, Z) * lisse(qz + 120, qz + 70, Z); h = melange(h, np.minimum(h, -3.2), axeq)
@@ -246,7 +248,7 @@ def main():
     eau_h = np.full(h.shape, 0.0); vd = np.hypot(X - v[0], Z - v[1]); n1 = fbm(X * .016, Z * .016, 201, 4); n2 = fbm(X * .03, Z * .03, 203, 3); n3 = fbm(X * .07, Z * .07, 205, 2)
     sable = lisse(3.0, 1.7, h + (n3 - .5) * 1.6) * lisse(.9, .5, pente) * (dl > 14) * (dr > 9)
     sable = np.maximum(sable, lisse(4.5, 1, np.abs(dl)) * .8 * lisse(.6, .3, n2)); sable = np.maximum(sable, lisse(12, 2, dg))
-    use = lisse(2.3, .9, dch + (n3 - .5) * 1.3) * lisse(.75, .4, pente); place = lisse(12.5, 7.5, np.hypot(X - 118, Z - 224) + (n3 - .5) * 5); use = np.maximum(use * (1 - .9 * sable), place)
+    use = lisse(2.3, .9, dch + (n3 - .5) * 1.3) * np.maximum(lisse(.75, .4, pente), .85 * lisse(2.1, 1.0, dch)); place = lisse(12.5, 7.5, np.hypot(X - 118, Z - 224) + (n3 - .5) * 5); use = np.maximum(use * (1 - .9 * sable), place)
     for b in json.load(open(os.path.join(ICI, 'village.json')))['batiments']: use = np.maximum(use, lisse(b['rayon'] * .95, b['rayon'] * .6, np.hypot(X - b['pos'][0], Z - b['pos'][1]) + (n3 - .5) * 1.5))
     for nom_, r_ in (('phare', 5.2), ('maisonPhare', 5.0)): use = np.maximum(use, lisse(r_, r_ * .8, np.hypot(X - L[nom_][0], Z - L[nom_][1])))
     ouest = lisse(40, -120, X + (n1 - .5) * 120); humide = np.clip(.25 + .55 * ouest + (n1 - .5) * .9 - .3 * lisse(35, 90, h) + .25 * lisse(50, 10, np.abs(dl)), 0, 1)

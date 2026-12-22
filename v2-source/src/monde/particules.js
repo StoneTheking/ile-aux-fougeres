@@ -10,7 +10,7 @@ const r = (a, b) => a + Math.random() * (b - a);
 export class Particules {
   constructor(scene) {
     this.l = []; const g = this.g = quad(); this.aP = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); this.aC = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); this.aF = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1); for (const a of [this.aP, this.aC, this.aF]) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aP', this.aP); g.setAttribute('aC', this.aC); g.setAttribute('aF', this.aF); g.instanceCount = 0;
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: U, vertexShader: 'attribute vec4 aP; attribute vec4 aC; attribute float aF; varying vec4 vC; varying vec2 v; varying vec3 vM; varying float vF; void main(){ v = position.xy; vC = aC; vF = aF; vec4 q = viewMatrix * vec4(aP.xyz, 1.); q.xy += position.xy * aP.w; vM = aP.xyz; gl_Position = projectionMatrix * q; }',
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: U, vertexShader: 'attribute vec4 aP; attribute vec4 aC; attribute float aF; varying vec4 vC; varying vec2 v; varying vec3 vM; varying float vF; void main(){ v = position.xy; vC = aC; vF = aF; vec4 q = viewMatrix * vec4(aP.xyz, 1.); if (aF < 1.5) vC.a *= smoothstep(.45, 1.5, -q.z); q.xy += position.xy * aP.w; vM = aP.xyz; gl_Position = projectionMatrix * q; }',
       fragmentShader: COMMUN + 'varying vec4 vC; varying vec2 v; varying vec3 vM; varying float vF; void main(){ float d = length(v); float a; if (vF > 1.5) { a = smoothstep(1., .82, d) * (.18 + .9 * smoothstep(.55, .95, d)) + smoothstep(.34, .1, length(v - vec2(-.35, .4))) * .9; } else if (vF > .5) { a = smoothstep(1., .55, d); } else { float n = texture2D(uBruit, v * .16 + vM.xz * .07 + vM.y * .05).r; a = smoothstep(1., .1, d + (n - .5) * .9); } a *= vC.a; if (a < .004) discard; vec3 c = vC.rgb * (uSoleilCol * .75 + uMilieu * .75 + vec3(.04)); if (uSousEau > .5) c = vC.rgb * vec3(.35, .75, .85); gl_FragColor = vec4(brumer(c, vM), a); }' });
     const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 11; scene.add(o);
   }
@@ -50,7 +50,7 @@ export class Air {
           #else
             p.y = s + .35 + aS.y * ${haut.toFixed(1)} + .35 * sin(t * .7 + aS.w * 25.); p.xz += vec2(sin(t * .5 + aS.w * 50.), cos(t * .43 + aS.x * 50.)) * 1.1; float e = .05 + .03 * aS.w; vA *= uNuit * step(1.2, s) * smoothstep(95., 60., s) * pow(max(0., sin(t * (.7 + .5 * aS.x) + aS.y * 30.)), 3.);
           #endif
-          vec4 q = viewMatrix * vec4(p, 1.); vec2 k = position.xy * e;
+          vA *= smoothstep(.5, 2.4, length(p - uCam)); vec4 q = viewMatrix * vec4(p, 1.); vec2 k = position.xy * e;
           #if TYPE == 1
             float a = t * (1.2 + aS.w * 2.) + aS.x * 20.; k = mat2(cos(a), -sin(a), sin(a), cos(a)) * (position.xy * vec2(1., .25 + .6 * abs(sin(a * 1.3)))) * e;
           #endif
