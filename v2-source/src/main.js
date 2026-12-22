@@ -1,0 +1,17 @@
+import * as THREE from 'three';
+import { G } from './noyau/etat.js';
+import { Rendu } from './noyau/rendu.js';
+import { chargerIle, ile, hauteur } from './monde/donnees.js';
+import { U } from './monde/glsl.js';
+import { Terrain, OmbreRelief } from './monde/terrain.js';
+import { Ciel } from './monde/ciel.js';
+import { Mer, niveauMer } from './monde/mer.js';
+const R = new Rendu(document.getElementById('vue'));
+await chargerIle(() => {});
+const T = ile.tex; U.uRelief.value = T.relief; U.uBiome.value = T.biome; U.uCote.value = T.cote; U.uBruit.value = T.bruit; U.uSolTex.value = T.sol; U.uObjetTex.value = T.objet; U.uEauTex.value = T.eau; U.uEcume.value = T.ecume; U.uNuages.value = T.nuages; U.uFeuillage.value = T.feuillage;
+const ombre = new OmbreRelief(), ciel = new Ciel(R.scene), terrain = new Terrain(R.scene), mer = new Mer(R.scene);
+R.qualite('moyenne', ciel);
+const pas = dt => { G.dt = dt; G.t += dt; G.image++; U.uT.value = G.t; ciel.maj(dt, R.cam); R.expoCiel = ciel.expo; U.uSousEau.value = R.cam.position.y < niveauMer(R.cam.position.x, R.cam.position.z) && hauteur(R.cam.position.x, R.cam.position.z) < 0 ? 1 : 0; terrain.maj(R.cam.position); mer.maj(R.cam); };
+const rendre = () => { terrain.maj(R.cam.position, true); ombre.maj(R.gl); R.ombreForcee = true; R.dessiner(ciel, false); };
+window.jeu = { G, R, U, ciel, ile, hauteur, pas, rendre, vue(x, y, z, tx, ty, tz) { R.cam.position.set(x, y, z); R.cam.lookAt(tx, ty, tz); R.cam.updateMatrixWorld(); } };
+window.pret = true;

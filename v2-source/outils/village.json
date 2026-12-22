@@ -1,0 +1,16 @@
+{
+  "note": "Implantation du village. pos = x,z du monde ; cap = rotation en degrés (façade vers +z du modèle).",
+  "batiments": [
+    { "modele": "taverne", "pos": [88, 206], "cap": 42, "rayon": 10 },
+    { "modele": "maison_a", "pos": [112, 184], "cap": 8, "rayon": 6 },
+    { "modele": "maison_b", "pos": [136, 190], "cap": -28, "rayon": 6 },
+    { "modele": "maison_c", "pos": [154, 208], "cap": -68, "rayon": 6 },
+    { "modele": "maison_a", "pos": [158, 232], "cap": -96, "rayon": 6 },
+    { "modele": "maison_b", "pos": [78, 238], "cap": 96, "rayon": 6 },
+    { "modele": "maison_c", "pos": [94, 258], "cap": 150, "rayon": 6 },
+    { "modele": "maison_a", "pos": [152, 254], "cap": -128, "rayon": 6 },
+    { "modele": "puits", "pos": [118, 224], "cap": 20, "rayon": 2.5 },
+    { "modele": "vigie", "pos": [116, 262], "cap": 0, "rayon": 3 }
+  ],
+  "degage": [[118, 210, 6], [108, 224, 6], [130, 224, 6], [118, 238, 6], [136, 246, 4], [104, 212, 5], [134, 208, 4]]
+}
