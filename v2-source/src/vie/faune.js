@@ -3,14 +3,14 @@ import * as THREE from 'three';
 import { G } from '../noyau/etat.js';
 import { recette, modele } from '../noyau/modeles.js';
 import { U } from '../monde/glsl.js';
-import { ile, hauteur, cote, biome } from '../monde/donnees.js';
-import { niveauMer } from '../monde/mer.js';
-import { amorti, amortiAngle, clamp, ecartAngle, lisse, alea } from '../noyau/util.js';
+import { ile, hauteur, normale, cote, biome } from '../monde/donnees.js';
+import { son } from '../noyau/son.js';
+import { amorti, amortiAngle, clamp, alea } from '../noyau/util.js';
 
 export class Faune {
   async charger(avance) { this.m = await modele('faune', avance); }
-  construire(scene) {
-    this.scene = scene; const m = this.m, r = alea(41), L = ile.info.lieux;
+  construire(scene, decor, village) {
+    this.bassecour(scene, decor.m, village); this.scene = scene; const m = this.m, r = alea(41), L = ile.info.lieux;
     // mouettes : corps, deux ailes en deux segments
     this.mouettes = []; for (let i = 0; i < 11; i++) { const g = new THREE.Group(), c = m.copie('mouette'); g.add(c); const ailes = []; for (const s of [1, -1]) { const a = m.copie('mouette_aile'), b = m.copie('mouette_bout'), p = new THREE.Group(); a.position.set(0, 0, 0); b.position.set(0.34, 0, 0); a.add(b); p.add(a); p.position.set(0.05 * s, 0.03, 0); p.scale.x = s; g.add(p); ailes.push([a, b]); } g.traverse(o => { o.castShadow = false; }); g.scale.setScalar(1.15); scene.add(g); const ac = i / 11 * 6.28; let R = 380; while (R > 40 && cote(Math.cos(ac) * R, Math.sin(ac) * R) < -14) R -= 6; this.mouettes.push({ g, ailes, cx: Math.cos(ac) * R, cz: Math.sin(ac) * R, r: 16 + r() * 22, h: 11 + r() * 16, a: r() * 6, w: (0.16 + r() * 0.10) * (r() < 0.5 ? 1 : -1), ph: r() * 9, bat: 0, cap: 0 }); }
     // vols en V : ailes battues par le shader
@@ -31,6 +31,40 @@ export class Faune {
     this.pap.visible = jour > 0.4 && !dedans && P.y > 1; if (this.pap.visible) { for (let i = 0; i < this.nP; i++) { const q = this.lp[i]; q.t -= dt; if (q.t < 0 || Math.hypot(q.b.x - P.x, q.b.z - P.z) > 34) { q.t = 3 + Math.random() * 6; for (let k = 0; k < 24; k++) { const f = this.fleurs[Math.floor(Math.random() * this.fleurs.length)]; if (f && Math.hypot(f.x - P.x, f.z - P.z) < 30) { q.b.set(f.x + Math.random() - 0.5, hauteur(f.x, f.z) + 0.7 + Math.random() * 0.9, f.z + Math.random() - 0.5); if (q.p.y < -50 || Math.hypot(q.p.x - P.x, q.p.z - P.z) > 45) q.p.copy(q.b); break; } } } const dx = q.b.x - q.p.x, dy = q.b.y - q.p.y, dz = q.b.z - q.p.z, d = Math.hypot(dx, dy, dz) + 0.01, v = Math.min(1.5, d * 1.2 + 0.25), c = Math.atan2(dx, dz) + 1.1 * Math.sin(t * 2.1 + i * 3); q.c = amortiAngle(q.c, c, 4, dt); q.p.x += Math.sin(q.c) * v * dt; q.p.z += Math.cos(q.c) * v * dt; q.p.y += (clamp(dy, -0.6, 0.6) + 0.55 * Math.sin(t * 5.2 + i * 1.7)) * dt; O.position.copy(q.p); O.rotation.set(-0.3, q.c, 0, 'YXZ'); O.scale.setScalar(q.p.y < -50 ? 0 : 1); O.updateMatrix(); this.pap.setMatrixAt(i, O.matrix); } this.pap.instanceMatrix.needsUpdate = true; }
     // flamants : picorent, marchent, s'écartent du joueur
     for (const f of this.flamants) { const d = Math.hypot(f.x - P.x, f.z - P.z); f.g.visible = d < 260; if (!f.g.visible) continue; f.t -= dt; let v = 0; if (d < 6.5) { const c = Math.atan2(f.x - P.x, f.z - P.z); f.cap = amortiAngle(f.cap, c, 3, dt); v = 1.5; f.etat = 1; f.t = 1.2; } else if (f.t < 0) { f.etat = (f.etat + 1 + Math.floor(Math.random() * 2)) % 3; f.t = 3 + Math.random() * 7; if (f.etat === 1) f.but = Math.atan2(f.x0 - f.x, f.z0 - f.z) + (Math.random() - 0.5) * 3; } if (f.etat === 1 && d >= 6.5) { f.cap = amortiAngle(f.cap, f.but ?? f.cap, 1.2, dt); v = 0.45; } if (v) { const nx = f.x + Math.sin(f.cap) * v * dt, nz = f.z + Math.cos(f.cap) * v * dt, h = hauteur(nx, nz); if (h < 0.05 && h > -0.75) { f.x = nx; f.z = nz; f.pas = (f.pas || 0) + v * dt * 5; } else { f.but = (f.but || 0) + 2; f.cap += 1.5 * dt; } } f.tete = amorti(f.tete, f.etat === 2 ? 1 : 0, 2.4, dt); f.g.position.set(f.x, hauteur(f.x, f.z) - 0.02 + 0.02 * Math.abs(Math.sin(f.pas || 0)), f.z); f.g.rotation.set(0, f.cap, 0.03 * Math.sin(f.pas || 0)); f.co.rotation.x = f.tete * (1.75 + 0.10 * Math.sin(t * 2.2 + f.ph)) + 0.06 * Math.sin(t * 0.8 + f.ph); f.co.rotation.y = (1 - f.tete) * 0.35 * Math.sin(t * 0.37 + f.ph); }
-    void ecartAngle; void lisse; void biome; void niveauMer;
+    this.majPoules(dt, P, jour); this.majCrabes(dt, P, dedans);
+  }
+  /* ------------------------------------------------------------ poules de la place, crabes des plages */
+  bassecour(scene, d, village) {
+    const r = alea(17), [vx, , vz] = ile.info.lieux.village; this.genes = village.occupe; this.poules = [];
+    for (let i = 0; i < 9; i++) { const g = new THREE.Group(), k = i % 3, tete = d.copie('poule_' + k + '_tete'); tete.position.set(0, 0.255, 0.105); g.add(d.copie('poule_' + k), tete); const e = 0.92 + r() * 0.22; g.scale.setScalar(e); scene.add(g); const [ax, az, R] = i < 6 ? [vx + 2, vz + 7, 8.5] : [vx - 14, vz + 14, 5]; let x = ax, z = az; for (let q = 0; q < 40; q++) { x = ax + (r() - 0.5) * R * 2; z = az + (r() - 0.5) * R * 2; if (this.dega(x, z, 0.3)) break; } this.poules.push({ g, tete, x, z, ax, az, R, cap: r() * 6.28, but: r() * 6.28, etat: 'picore', t: r() * 4, v: 0, ph: r() * 9, bec: 0, peur: 0 }); }
+    const crabe = recette('uni', { parsV: 'attribute vec2 aN;', debutV: 'float cq_ = smoothstep(.085, .14, abs(position.x)) * step(position.z, .05); float cs_ = sin(uT * 26. + position.z * 95. + sign(position.x) * 1.5 + aN.x * 6.) * aN.y; transformed.y += cq_ * max(0., cs_) * .035; transformed.x += cq_ * cos(uT * 26. + position.z * 95. + aN.x * 6.) * aN.y * .018;', cle: 'crabe' });
+    this.nC = 14; const g = d.geo('crabe').clone(); this.aC = new THREE.InstancedBufferAttribute(new Float32Array(this.nC * 2).map(() => r()), 2); g.setAttribute('aN', this.aC); const me = this.mCrabes = new THREE.InstancedMesh(g, crabe, this.nC); me.frustumCulled = false; me.castShadow = me.receiveShadow = true; me.layers.enable(1); me.count = 0; const c = new THREE.Color(); for (let i = 0; i < this.nC; i++) me.setColorAt(i, c.setRGB(0.8 + r() * 0.35, 0.75 + r() * 0.4, 0.8 + r() * 0.3)); scene.add(me);
+    this.crabes = Array.from({ length: this.nC }, () => ({ x: 1e6, z: 1e6, cap: 0, sens: 1, v: 0, t: r() * 3, e: 1.0 + r() * 0.75, terre: 0, but: 0 })); this.qC = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)];
+  }
+  dega(x, z, r) { for (const o of this.genes) if (Math.hypot(o[0] - x, o[1] - z) < o[2] * 0.62 + r) return false; return true; }
+  majPoules(dt, P, jour) {
+    for (const p of this.poules) {
+      const d = Math.hypot(p.x - P.x, p.z - P.z); p.g.visible = d < 90; if (!p.g.visible) continue; p.t -= dt; p.peur = Math.max(0, p.peur - dt);
+      if (d < 1.9 && p.peur < 0.4) { if (!p.peur && d < 1.5) son.poule(1, 1 / (1 + d)); p.peur = 0.9 + Math.random() * 0.6; p.etat = 'fuit'; p.but = Math.atan2(p.x - P.x, p.z - P.z) + (Math.random() - 0.5) * 1.2; }
+      else if (!p.peur && p.t < 0) { const u = Math.random(); p.etat = u < 0.52 ? 'picore' : u < 0.86 ? 'marche' : 'guette'; p.t = p.etat === 'picore' ? 2 + Math.random() * 4 : 0.8 + Math.random() * 2.2; const loin = Math.hypot(p.x - p.ax, p.z - p.az) > p.R; p.but = loin ? Math.atan2(p.ax - p.x, p.az - p.z) : p.cap + (Math.random() - 0.5) * 2.6; if (d < 14 && Math.random() < 0.10) son.poule(0, 0.5 / (1 + d * 0.3)); }
+      const fuit = p.etat === 'fuit' && p.peur > 0; if (p.etat === 'fuit' && !fuit) { p.etat = 'guette'; p.t = 1; } const vv = fuit ? 2.9 : p.etat === 'marche' ? 0.42 : 0; p.v = amorti(p.v, vv, 8, dt);
+      if (p.v > 0.02) { p.cap = amortiAngle(p.cap, p.but, fuit ? 10 : 3, dt); const nx = p.x + Math.sin(p.cap) * p.v * dt, nz = p.z + Math.cos(p.cap) * p.v * dt; if (this.dega(nx, nz, 0.25)) { p.x = nx; p.z = nz; } else p.but += (fuit ? 6 : 3) * dt * (p.ph > 4.5 ? 1 : -1); }
+      p.ph += dt * (1 + p.v * 9); const pas = Math.min(1, p.v * 2); p.bec = amorti(p.bec, p.etat === 'picore' ? Math.max(0, Math.sin(G.t * 1.1 + p.ph)) ** 0.5 * (0.72 + 0.28 * Math.sin(G.t * 15 + p.ph)) : 0, 11, dt);
+      p.g.position.set(p.x, hauteur(p.x, p.z) + 0.012 * pas * Math.abs(Math.sin(p.ph * 2)) + (fuit ? 0.03 * Math.abs(Math.sin(p.ph)) : 0), p.z); p.g.rotation.set(0.30 * p.bec, p.cap, 0.07 * pas * Math.sin(p.ph * 2), 'YXZ'); p.tete.rotation.x = 1.72 * p.bec - (p.etat === 'guette' ? 0.12 : 0); p.tete.position.z = 0.105 + 0.022 * pas * Math.sin(p.ph * 4) - (fuit ? -0.03 : 0); p.tete.rotation.y = p.etat === 'guette' ? 0.7 * Math.sign(Math.sin(G.t * 1.7 + p.ph)) : 0;
+    } void jour;
+  }
+  majCrabes(dt, P, dedans) {
+    const me = this.mCrabes, bord = Math.abs(cote(P.x, P.z)) < 55 && P.y < 9 && P.y > -0.6 && !dedans; let n = 0; if (!bord) { me.count = 0; return; }
+    const [q, q2, nr, up] = this.qC;
+    for (let i = 0; i < this.nC; i++) {
+      const c = this.crabes[i]; let d = Math.hypot(c.x - P.x, c.z - P.z);
+      if (d > 34) { for (let k = 0; k < 5; k++) { const a = Math.random() * 6.283, l = 9 + Math.random() * 22, x = P.x + Math.cos(a) * l, z = P.z + Math.sin(a) * l, h = hauteur(x, z); if (h > 0.45 && h < 1.75 && biome(x, z, 0) > 0.7) { c.x = x; c.z = z; c.cap = Math.random() * 6.28; c.terre = 1; c.t = Math.random() * 2; c.cache = 0; d = l; break; } } if (d > 34) continue; }
+      c.t -= dt; const peur = d < 4.2; if (peur && !c.cache) { const f = Math.atan2(c.x - P.x, c.z - P.z); c.sens = Math.sin(c.cap + Math.PI / 2 - f) > -2 && Math.cos(c.cap + Math.PI / 2 - f) > 0 ? 1 : -1; c.cap = amortiAngle(c.cap, f - c.sens * Math.PI / 2, 5, dt); c.v = amorti(c.v, 1.9, 9, dt); if (d < 1.5) { c.cache = 4 + Math.random() * 4; son.sableux(0.5); } c.t = 0.6; }
+      else if (c.t < 0) { c.t = 0.5 + Math.random() * 2.4; c.but = Math.random() < 0.5 ? 0 : 0.35 + Math.random() * 0.5; c.sens = Math.random() < 0.5 ? 1 : -1; c.vire = (Math.random() - 0.5) * 1.4; }
+      if (!peur) { c.v = amorti(c.v, c.cache ? 0 : c.but || 0, 8, dt); if (c.v > 0.05) c.cap += (c.vire || 0) * dt; } if (c.cache) { c.v = 0; if (d > 6) c.cache = Math.max(0, c.cache - dt); c.terre = amorti(c.terre, 1, 6, dt); } else c.terre = amorti(c.terre, 0, 2.2, dt);
+      const nx = c.x + Math.sin(c.cap + Math.PI / 2) * c.sens * c.v * dt, nz = c.z + Math.cos(c.cap + Math.PI / 2) * c.sens * c.v * dt, h = hauteur(nx, nz); if (h > 0.25 && h < 2.1) { c.x = nx; c.z = nz; } else { c.sens *= -1; c.cap += 0.4; if (peur) { c.cache = 5; son.sableux(0.4); } }
+      if (c.terre > 0.97 && c.cache) continue; normale(c.x, c.z, nr); q.setFromUnitVectors(up, nr).multiply(q2.setFromAxisAngle(up, c.cap)); const O = this.O; O.position.set(c.x, hauteur(c.x, c.z) - 0.105 * c.terre * c.e, c.z); O.quaternion.copy(q); O.scale.setScalar(c.e); O.updateMatrix(); me.setMatrixAt(n, O.matrix); this.aC.array[n * 2] = i * 0.37; this.aC.array[n * 2 + 1] = Math.min(1, c.v * 1.6); n++;
+    }
+    me.count = n; if (n) { me.instanceMatrix.needsUpdate = true; this.aC.needsUpdate = true; }
   }
 }

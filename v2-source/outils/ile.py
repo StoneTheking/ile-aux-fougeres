@@ -267,6 +267,8 @@ def main():
         bx, bz = b['pos']; r = b.get('rayon', 6)
         for k in range(12): occuper(bx + np.cos(k) * r * .5, bz + np.sin(k) * r * .5, r * .6)
     for b in BATI.get('degage', []): occuper(b[0], b[1], b[2])
+    for sc in json.load(open(os.path.join(ICI, 'decor.json')))['scenes']:  # les petites scènes gardent leur place
+        for q in sc['poses']: occuper(sc['x'] + q[1], sc['z'] + q[2], dict(coque=3.4, barque_morte=2.8, tente=2.6, charrette=2.0, cairn=1.4).get(q[0], 1.3))
     for p in [L['phare'], L['maisonPhare'], L['falaise'], L['sommet'], L['cercle']]:
         for k in range(9): occuper(p[0] + 7 * np.cos(k * .7) * (k > 0), p[1] + 7 * np.sin(k * .7) * (k > 0), 6)
     for k in range(-2, 3): occuper(L['arrivee'][0] + k * 5, L['arrivee'][1], 4)
@@ -291,6 +293,8 @@ def main():
             out.append((x, z, y % (2 * np.pi), s, int(u[q, 2] * var), u[q, 3]))
             if len(out) >= nombre: break
         G[nom] = np.array(out) if out else np.zeros((0, 6)); print(f'{nom}: {len(out)}/{nombre}')
+    def ajouter(nom, *a, **k):
+        avant = G[nom]; semer(nom, *a, **k); G[nom] = np.vstack([avant.reshape(-1, 6), G[nom].reshape(-1, 6)])
     def ombre_des(liste):
         o = np.zeros(h.shape)
         for nom, r in liste:
@@ -333,7 +337,7 @@ def main():
     rond = lambda c, r: lisse(r, r * .8, np.hypot(X - c[0], Z - c[1]) + (n3 - .5) * 10)
     cer, ver, bam = rond(L['cerisaie'], 46), rond(L['verger'], 44), rond(L['bambous'], 40); special = (1 - cer) * (1 - ver)
     jungle = lisse(.42, .6, humide) * lisse(3.0, 5, h) * lisse(62, 44, h) * plat * sec; foret_n = lisse(20, 30, h + (n1 - .5) * 16) * lisse(112, 92, h) * lisse(.95, .6, pente) * sec * lisse(.75, .5, humide)
-    semer('palmier', 520, lisse(1.0, 1.5, h) * lisse(5.6, 3.2, h) * lisse(.5, .3, pente) * (sec | (dg > 1)) * lisse(.33, .55, fbm(X * .02, Z * .02, 211, 3)) * hors_village * lisse(9, 24, dist), 1.55, (.75, 1.35), 4, yaw=vers_mer)
+    semer('palmier', 600, lisse(1.0, 1.5, h) * lisse(5.6, 3.2, h) * lisse(.5, .3, pente) * (sec | (dg > 1)) * lisse(.33, .55, fbm(X * .02, Z * .02, 211, 3)) * hors_village * lisse(9, 24, dist), 1.55, (.75, 1.35), 4, yaw=vers_mer)
     semer('cerisier', 58, cer * sec * plat, 2.7, (.8, 1.35), 2); semer('pommier', 26, ver * sec * plat * (X > 262), 2.8, (.8, 1.25), 2); semer('oranger', 26, ver * sec * plat * (X <= 262), 2.6, (.8, 1.2), 2)
     semer('citronnier', 9, rond((58, 238), 17) * sec * plat, 2.4, (.8, 1.1), 2)
     semer('bambou', 95, bam * sec * plat * (h > 2.6), 1.5, (.8, 1.3), 3)
@@ -342,26 +346,32 @@ def main():
     semer('fougere_arbre', 330, lisse(.38, .6, humide) * lisse(4, 7, h) * lisse(70, 50, h) * plat * sec * special, 1.5, (.8, 1.4), 2)
     semer('bananier', 220, lisse(.34, .6, humide) * lisse(2.8, 4, h) * lisse(26, 16, h) * plat * sec * special * lisse(.45, .62, fbm(X * .03, Z * .03, 223, 2)), 1.5, (.85, 1.3), 2)
     semer('feuillu', 1050, lisse(3.0, 4.6, h) * lisse(56, 40, h) * plat * sec * special * hors_village * lisse(.72, .5, humide) * (.10 + .90 * lisse(.36, .52, n2)), 2.45, (.7, 1.5), 3, chemin=3.0)
-    semer('rocher', 620, sec * (d > 3) * (h > .4) * (.02 + lisse(.4, .9, pente) + .6 * lisse(60, 100, h) + .12 * lisse(.62, .7, n3)) * hors_village * special, 1.6, (.45, 2.6), 4, chemin=2.8)
+    semer('rocher', 860, sec * (d > 3) * (h > .4) * (.02 + lisse(.4, .9, pente) + .6 * lisse(60, 100, h) + .12 * lisse(.62, .7, n3)) * hors_village * special, 1.6, (.45, 2.6), 4, chemin=2.8)
+    ajouter('rocher', 95, lisse(.7, 1.1, h) * lisse(3.4, 2.4, h) * (dist > 0) * lisse(.6, .4, pente) * lisse(.50, .64, fbm(X * .022, Z * .022, 261, 3)) * hors_village, 1.5, (.35, 1.7), 4, chemin=2.4)
+    ajouter('palmier', 300, ombre_des([('palmier', 6.5)]) * lisse(1.3, 1.8, h) * lisse(5.6, 3.6, h) * lisse(.5, .3, pente) * hors_village, 1.0, (.34, .62), 4, yaw=vers_mer)
     semer('rocher_mer', 90, (dist < -2) * (dist > -34) * lisse(.35, .8, cf), 3, (.8, 3.2), 4, chemin=0)
     pied = ombre_des([('feuillu', 4.6), ('palmier', 2.6), ('pin', 3.0), ('cerisier', 4.2), ('rocher', 2.4)]); semer('buisson', 2600, lisse(2.6, 3.6, h) * lisse(85, 65, h) * plat * sec * hors_village * (1 - .75 * cer) * (.03 + .55 * pied + .55 * lisse(.44, .6, fbm(X * .05, Z * .05, 231, 3))), .8, (.7, 1.5), 3, chemin=1.9)
     semer('buisson_jungle', 2100, jungle * hors_village * (.35 + .65 * lisse(.4, .6, n3)), .8, (.7, 1.5), 2, chemin=1.9)
     jardins_village()
     semer('buisson_baies', 110, lisse(3, 4.5, h) * lisse(40, 30, h) * plat * sec * hors_village * lisse(.4, .55, n2), 1.0, (.9, 1.4), 1, chemin=2.2)
-    semer('bois_flotte', 60, lisse(.5, .9, h) * lisse(2.4, 1.7, h) * (dist > 2) * (dg > 4) * lisse(.3, .15, pente), 1.3, (.7, 1.5), 2, chemin=1)
+    semer('bois_flotte', 135, lisse(.5, .9, h) * lisse(2.4, 1.7, h) * (dist > 2) * (dg > 4) * lisse(.3, .15, pente), 1.3, (.7, 1.5), 2, chemin=1)
+    # haut de plage : une vraie lisière de buissons bas et d'hibiscus entre le sable et la forêt
+    lis = lisse(1.4, 2.0, h) * lisse(4.6, 3.4, h) * lisse(.6, .4, pente) * hors_village * (dist > 6) * (1 - use); ajouter('buisson', 620, lis * (.15 + .85 * lisse(.42, .58, fbm(X * .045, Z * .045, 263, 3))), .8, (.45, 1.0), 3, chemin=1.9)
+    cime = rond(L['sommet'][:1] + L['sommet'][-1:], 26) * lisse(.75, .5, pente); ajouter('buisson', 14, cime, .8, (.4, .7), 3, chemin=2.0); ajouter('rocher', 18, cime, 1.2, (.22, .75), 4, chemin=2.2)
     fo = lisse(.3, .55, humide) * lisse(3, 4.5, h) * lisse(85, 65, h) * lisse(.8, .55, pente) * sec
     ombre = ombre_des([('jungle', 5.5), ('feuillu', 4.2), ('pin', 2.6), ('cerisier', 4), ('pommier', 3.4), ('oranger', 3.2), ('fougere_arbre', 2.6), ('palmier', 2.0), ('bananier', 1.8), ('bambou', 2.2), ('citronnier', 3)]); bord = np.clip(4 * ombre * (1 - ombre), 0, 1)
     semer('fougere', 9000, (fo + .35 * lisse(3, 4, h) * lisse(85, 65, h) * plat * sec) * (.06 + .94 * np.clip(ombre * 1.5, 0, 1)) * hors_village, .55, (.7, 1.6), 2, dur=False, chemin=1.5)
     semer('fougere_bleue', 1500, fo * lisse(.45, .65, fbm(X * .025, Z * .025, 241, 3)), .55, (.7, 1.5), 1, dur=False, chemin=1.5)
     semer('grandes_feuilles', 2600, jungle * (.2 + .8 * ombre), .7, (.8, 1.6), 2, dur=False, chemin=1.7)
     pre = lisse(2.7, 3.6, h) * lisse(80, 60, h) * plat * sec
-    semer('herbe', 7500, pre * (1 - .55 * ombre) * (1 - use) * (.25 + .75 * lisse(.38, .6, n3)), .42, (.8, 1.5), 2, dur=False, chemin=1.4); semer('herbe_seche', 2600, (lisse(2.0, 2.6, h) * lisse(4.2, 3.2, h) + .5 * lisse(45, 70, h)) * lisse(.8, .5, pente) * sec * lisse(12, 20, dist), .5, (.8, 1.5), 1, dur=False, chemin=1.4)
-    semer('hibiscus', 800, lisse(3, 4, h) * lisse(38, 28, h) * plat * sec * (.35 * pied + lisse(.52, .66, fbm(X * .035, Z * .035, 251, 2))) * hors_village, .75, (.8, 1.3), 2, chemin=1.8)
-    semer('marguerites', 3000, pre * (1 - ombre) * (.06 + .94 * lisse(.50, .64, fbm(X * .04, Z * .04, 253, 2))) * (1 - use), .34, (.8, 1.4), 1, dur=False, chemin=1.4)
-    semer('lupins', 2800, lisse(8, 14, h) * lisse(85, 66, h) * plat * sec * (1 - ombre) * (.05 + .95 * lisse(.48, .62, fbm(X * .035, Z * .035, 255, 2))) * (1 - use), .34, (.8, 1.4), 1, dur=False, chemin=1.4)
+    semer('herbe', 10500, pre * (1 - .55 * ombre) * (1 - use) * (.25 + .75 * lisse(.38, .6, n3)), .42, (.8, 1.5), 2, dur=False, chemin=1.4); semer('herbe_seche', 7600, (1.5 * lisse(1.2, 1.9, h) * lisse(4.6, 3.4, h) * (.12 + .88 * lisse(.44, .60, fbm(X * .07, Z * .07, 265, 3))) * lisse(6, 13, dist) + .42 * lisse(45, 70, h) * (.2 + .8 * n3)) * lisse(.95, .6, pente) * sec, .42, (.7, 1.6), 1, dur=False, chemin=1.4)
+    semer('hibiscus', 1000, lisse(2.3, 3.2, h) * lisse(38, 28, h) * plat * sec * (.35 * pied + lisse(.52, .66, fbm(X * .035, Z * .035, 251, 2))) * hors_village, .75, (.8, 1.3), 2, chemin=1.8)
+    semer('marguerites', 4000, pre * (1 - ombre) * (.06 + .94 * lisse(.50, .64, fbm(X * .04, Z * .04, 253, 2))) * (1 - use), .34, (.8, 1.4), 1, dur=False, chemin=1.4)
+    semer('lupins', 3600, lisse(8, 14, h) * lisse(85, 66, h) * plat * sec * (1 - ombre) * (.05 + .95 * lisse(.48, .62, fbm(X * .035, Z * .035, 255, 2))) * (1 - use), .34, (.8, 1.4), 1, dur=False, chemin=1.4)
+    ajouter('marguerites', 210, cime * lisse(.42, .56, fbm(X * .09, Z * .09, 267, 2)), .34, (.7, 1.2), 1, dur=False, chemin=1.3); ajouter('lupins', 70, cime * lisse(.50, .62, fbm(X * .08, Z * .08, 269, 2)), .4, (.6, .9), 1, dur=False, chemin=1.4); ajouter('herbe_seche', 170, cime, .45, (.6, 1.2), 1, dur=False, chemin=1.4);
     for nom_, l_ in plantes_village.items(): G[nom_] = np.vstack([G[nom_].reshape(-1, 6), np.array(l_, float)])
     greve = lisse(.15, .4, h) * lisse(2.4, 1.6, h) * lisse(.35, .2, pente) * (dist > 0)
-    semer('galet', 420, greve + .0012 * (h > 60) + .3 * (np.abs(dl) < 4), .3, (.7, 1.3), 3, dur=False, chemin=.5); semer('coquillage', 170, greve * (h < 1.6), .4, (.8, 1.3), 1, dur=False, chemin=.4); semer('coquille', 170, greve * (h < 1.6), .4, (.8, 1.3), 1, dur=False, chemin=.4)
+    semer('galet', 620, greve + .0012 * (h > 60) + .3 * (np.abs(dl) < 4), .3, (.7, 1.3), 3, dur=False, chemin=.5); ajouter('galet', 40, cime, .3, (1.0, 1.8), 3, dur=False, chemin=.6); semer('coquillage', 170, greve * (h < 1.6), .4, (.8, 1.3), 1, dur=False, chemin=.4); semer('coquille', 170, greve * (h < 1.6), .4, (.8, 1.3), 1, dur=False, chemin=.4)
     semer('etoile', 90, greve * (h < .9), .5, (.8, 1.3), 2, dur=False, chemin=.4)
 
     # cachettes à creuser : près d'un repère, sur sol meuble

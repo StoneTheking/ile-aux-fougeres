@@ -1,0 +1,104 @@
+{
+ "note": "Petites scènes posées sur l'île. Chaque pose : modèle, décalage est, décalage sud, cap en degrés, options (r roulis, t tangage, e échelle, h enfoncement).",
+ "scenes": [
+  {
+   "nom": "échouage",
+   "x": -209,
+   "z": 293,
+   "rayon": 6,
+   "poses": [
+    ["coque", 0, 0, 215, { "r": 0.3, "t": 0.06, "h": 0.3 }],
+    ["coffre", -3.4, 2.3, 60, { "r": 0.12, "h": 0.1 }],
+    ["tonneaux", 3.6, -1.6, 20],
+    ["ancre", 2.6, 4.2, 140, { "h": 0.05 }]
+   ]
+  },
+  {
+   "nom": "chantier",
+   "x": 187,
+   "z": 260.5,
+   "rayon": 6,
+   "poses": [
+    ["barque_morte", 0, 0, 70],
+    ["buches", 4.4, -2.2, 20],
+    ["caisses", -3.8, 0.8, 30],
+    ["filets", -0.6, -4.6, 95]
+   ]
+  },
+  {
+   "nom": "campement",
+   "x": 281,
+   "z": 234,
+   "rayon": 6.5,
+   "poses": [
+    ["tente", -1.6, 1.4, 133],
+    ["feu", 2.2, -1.8, 0],
+    ["banc", 4.6, 0.2, 235],
+    ["buches", -4.6, -1.8, 40],
+    ["jarres", 0.6, 3.6, 0]
+   ]
+  },
+  {
+   "nom": "sommet",
+   "x": -42,
+   "z": -73,
+   "rayon": 5,
+   "poses": [
+    ["cairn", 2.6, 2.6, 20],
+    ["banc", -5.2, 0.6, 270]
+   ]
+  },
+  {
+   "nom": "rive du lac",
+   "x": 193.5,
+   "z": -2.5,
+   "rayon": 4,
+   "poses": [
+    ["banc", 0, 0, 268],
+    ["feu", -3.0, 2.6, 0],
+    ["jarres", 1.8, 2.6, 0]
+   ]
+  },
+  {
+   "nom": "récolte",
+   "x": 255,
+   "z": 134,
+   "rayon": 5,
+   "poses": [
+    ["charrette", 0, 0, 130],
+    ["caisses", 3.0, 1.6, 20],
+    ["tonneaux", -2.6, 2.4, 60],
+    ["jarres", 1.4, -2.8, 0]
+   ]
+  },
+  {
+   "nom": "cerisaie",
+   "x": 176,
+   "z": -160,
+   "rayon": 2.6,
+   "poses": [
+    ["banc", 0, 0, 225]
+   ]
+  },
+  {
+   "nom": "belvédère",
+   "x": -361,
+   "z": -92,
+   "rayon": 2.6,
+   "poses": [
+    ["banc", 0, 0, 262]
+   ]
+  },
+  {
+   "nom": "grève",
+   "x": -57,
+   "z": 354,
+   "rayon": 4,
+   "poses": [
+    ["ancre", 0, 0, 200, { "h": 0.15 }],
+    ["tonneaux", -3.0, -1.2, 70],
+    ["coffre", 2.6, -1.6, 300, { "r": -0.15, "h": 0.14 }]
+   ]
+  }
+ ]
+}

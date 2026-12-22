@@ -28,6 +28,9 @@ const MATIERE_SOL = /* glsl */`
   /* sable */
   float sab = smoothstep(.3, .62, bio.r + (n2 - .5) * .35); if (vMonde.y < .6) sab = max(sab, 1. - smoothstep(.55, 1.1, raide)); sab *= 1. - ch * .5;
   vec3 sable = mix(SABLE, SABLE2, n1) * (1. + (ts.r - .5) * .34 * detail + (n3 - .5) * .08); sable = mix(sable, SABLE * .82, smoothstep(.6, .8, n2) * .35);
+  /* laisse de mer : rubans d'algues sèches et de débris abandonnés par les marées ; brindilles sous les palmiers */
+  { float dc_ = distCote(vMonde.xz), gb = texture2D(uBruit, vMonde.xz * .9).g, on = (n1 - .5) * 9. + (n2 - .5) * 2.2; float l1 = abs(dc_ - 6.2 - on) - .10, l2 = abs(dc_ - 10.5 - on * 1.3) - .02; float lm = max(1. - smoothstep(.0, .55, l1 + (gb - .5) * 1.3), .75 * (1. - smoothstep(.0, .4, l2 + (gb - .5) * 1.1))); lm *= smoothstep(.26, .44, n2 + (n3 - .5) * .5) * smoothstep(.45, .7, vMonde.y) * (1. - smoothstep(2., 2.6, vMonde.y));
+    sable = mix(sable, mix(vec3(.13, .10, .05), vec3(.30, .20, .10), gb), lm * .85 * (.55 + .45 * detail)); sable *= 1. - .30 * smoothstep(.56, .70, gb) * smoothstep(.1, .5, bio.a) * detail; }
   /* sous l'eau : fond clair puis bleuté, herbiers par taches */
   float fd = smoothstep(-.5, -7., vMonde.y); sable = mix(sable, vec3(.42, .50, .40), fd * .6); sable = mix(sable, vec3(.10, .20, .11), smoothstep(.52, .68, n1 + (n2 - .5) * .3) * smoothstep(-1.6, -4., vMonde.y) * .75);
   col = mix(col, sable, sab);
