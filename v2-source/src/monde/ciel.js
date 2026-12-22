@@ -14,9 +14,9 @@ const ETAPES = [
   E(0, NUIT), E(4.7, NUIT),
   E(5.7, { zen: '#243a78', mil: '#8a7fb4', hor: '#f0a88c', lum: '#ff9a62', li: 0.5, amb: '#8791cf', sol: '#5c4a58', ai: 0.8, lueur: '#ff7a48', nc: '#ffab92', no: '#5f5a92', bb: 1.25, expo: 1.1, nuit: 0.35 }),
   E(6.7, { zen: '#3f6fb8', mil: '#a9bfdc', hor: '#ffd3a0', lum: '#ffbe84', li: 2.3, amb: '#9fb4e4', sol: '#84705c', ai: 0.95, lueur: '#ffa35c', nc: '#ffe0bd', no: '#8d92bf', bb: 1.3, expo: 1.0, nuit: 0 }),
-  E(8.6, { zen: '#2f78cc', mil: '#7fbbe8', hor: '#e2ecdf', lum: '#ffe6bd', li: 3.3, amb: '#a4c6ef', sol: '#948662', ai: 1.0, lueur: '#ffe2b0', nc: '#fff8ea', no: '#9db4d8', bb: 0.62, expo: 0.96, nuit: 0 }),
-  E(12.5, { zen: '#246cc4', mil: '#69b2ea', hor: '#d6ebec', lum: '#fff1d6', li: 3.7, amb: '#a9ccf2', sol: '#9c9068', ai: 1.02, lueur: '#fff0d0', nc: '#ffffff', no: '#a4bbdc', bb: 0.34, expo: 0.92, nuit: 0 }),
-  E(16.2, { zen: '#3270c0', mil: '#8abbe0', hor: '#f4e2bc', lum: '#ffdda4', li: 3.4, amb: '#a5bce8', sol: '#9a7f58', ai: 0.98, lueur: '#ffd08c', nc: '#fff0d6', no: '#9ca8d0', bb: 0.5, expo: 0.96, nuit: 0 }),
+  E(8.6, { zen: '#246bc0', mil: '#72b6e6', hor: '#d3e8e4', lum: '#ffe6bd', li: 3.3, amb: '#a4c6ef', sol: '#948662', ai: 1.0, lueur: '#ffe2b0', nc: '#fff8ea', no: '#9db4d8', bb: 0.62, expo: 0.96, nuit: 0 }),
+  E(12.5, { zen: '#1a5db4', mil: '#5aabe6', hor: '#bfe3ec', lum: '#fff1d6', li: 3.7, amb: '#a9ccf2', sol: '#9c9068', ai: 1.02, lueur: '#fff0d0', nc: '#ffffff', no: '#a4bbdc', bb: 0.34, expo: 0.92, nuit: 0 }),
+  E(16.2, { zen: '#2a66b4', mil: '#7fb8e2', hor: '#e2e6d4', lum: '#ffdda4', li: 3.4, amb: '#a5bce8', sol: '#9a7f58', ai: 0.98, lueur: '#ffd08c', nc: '#fff0d6', no: '#9ca8d0', bb: 0.5, expo: 0.96, nuit: 0 }),
   E(17.8, { zen: '#3c5ea8', mil: '#c9a9b4', hor: '#ffbe74', lum: '#ffab5c', li: 2.9, amb: '#9c9ede', sol: '#96663f', ai: 0.92, lueur: '#ff9440', nc: '#ffd3a0', no: '#8378ae', bb: 0.85, expo: 1.0, nuit: 0 }),
   E(18.7, { zen: '#2f3c86', mil: '#c06a86', hor: '#ff8a4c', lum: '#ff7a3c', li: 1.25, amb: '#8a80cc', sol: '#784654', ai: 0.85, lueur: '#ff5a24', nc: '#ff9c78', no: '#5a4a86', bb: 1.0, expo: 1.08, nuit: 0.12 }),
   E(19.7, { zen: '#141f56', mil: '#4c4482', hor: '#b0668a', lum: '#93aef2', li: 0.3, amb: '#5f68b4', sol: '#33304f', ai: 0.72, lueur: '#7a3458', nc: '#8a6a9c', no: '#2c2c5a', bb: 0.9, expo: 1.15, nuit: 0.62 }),
@@ -36,8 +36,7 @@ export class Ciel {
       side: THREE.BackSide, depthWrite: false, depthTest: true, uniforms: { ...U, uNc: this.uNc, uNo: this.uNo },
       vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position * 100., 1.); gl_Position = p.xyww; }',
       fragmentShader: COMMUN + /* glsl */`
-        varying vec3 d; uniform sampler2D uNuages; uniform vec3 uNc, uNo;
-        float dens(vec2 p){ return texture2D(uNuages, p).r; }
+        varying vec3 d; uniform sampler2D uNuages, uCumulus; uniform vec3 uNc, uNo;
         void main(){
           vec3 v = normalize(d);
           if (uSousEau > .5) { float h = max(v.y, 0.); vec3 c = fondMarin(cameraPosition.y) * (1. + .55 * h); c += uSoleilCol * vec3(.10, .34, .36) * pow(max(dot(v, uSoleil), 0.), 5.) * .22 * exp(-uProfEau * .05); gl_FragColor = vec4(c, 1.); return; }
@@ -49,12 +48,14 @@ export class Ciel {
             float y = v.y + .055; float contre = pow(max(s, 0.), 7.);
             /* couche haute : voiles étirés */
             vec2 p2 = v.xz / (y + .16) * .13 + uDecalNuage.zw; float v2 = texture2D(uNuages, p2).g * smoothstep(.02, .22, v.y) * .62; vec3 c2 = mix(uNo, uNc, .72) + uLueur * contre * .7; c = mix(c, c2, v2); voile = v2;
-            /* couche basse : cumulus peints à plat, éclairés côté soleil */
-            vec2 p1 = v.xz / y * .078 + uDecalNuage.xy; vec2 vs = normalize(uSoleil.xz + 1e-4) / 110.;
-            float n = dens(p1), rel = texture2D(uNuages, p1 * .5 + .2).b; float seuil = mix(.34, .10, uCouverture) + (rel - .5) * .16; float forme = smoothstep(seuil, seuil + .045, n) * smoothstep(-.01, .07, v.y);
-            float vers = dens(p1 + vs), loin = dens(p1 + vs * 2.4); float ecl = sat(.55 + (n - vers) * 5.5 + (n - loin) * 1.7); ecl = floor(ecl * 4. + .5 + (rel - .5) * .5) / 4. * .55 + ecl * .45;
-            vec3 cn = mix(uNo, uNc, ecl); float bord = 1. - smoothstep(seuil, seuil + .17, n); cn += (uLueur * .9 + .12 * (1. - uNuit)) * bord * contre * 2.6; cn += uNc * bord * .10;
-            float lointain = smoothstep(.02, .20, v.y); cn = mix(couleurCiel(v), cn, .35 + .65 * lointain); c = mix(c, cn, forme * (.55 + .43 * lointain)); voile = max(voile, forme);
+            /* cumulus de profil, posés sur l'horizon et éclairés en volume */
+            float az = atan(v.z, v.x) / 6.28318; float el = asin(clamp(v.y, -1., 1.));
+            for (int k = 0; k < 2; k++) {
+              float ec = k == 0 ? .235 : .50; vec2 q = vec2(az * (k == 0 ? 4. : 2.) + uDecalNuage.x * (k == 0 ? 1.1 : 2.2) + float(k) * .37, 1. - (el + .012) / ec); if (q.y < .0 || q.y > 1.) continue;
+              vec3 t = texture2D(uCumulus, q).rgb; float a = t.r * (k == 0 ? .92 : .97); if (a < .01) continue;
+              vec2 n2 = t.gb * 2. - 1.; vec3 dr = normalize(vec3(-v.z, 0., v.x)), av = normalize(vec3(v.x, 0., v.z)); vec3 nn = normalize(dr * n2.x + vec3(0., 1., 0.) * (n2.y + .12) - av * sqrt(max(1. - dot(n2, n2), .05)) * .75);
+              float ecl2 = sat(dot(nn, uSoleil) * .62 + .42 + n2.y * .16); ecl2 = mix(ecl2, floor(ecl2 * 5. + .5) / 5., .45) * smoothstep(1.02, .72, q.y + .10); vec3 cc = mix(uNo, uNc * 1.06, ecl2);
+              float br = 1. - smoothstep(.35, .98, t.r + (1. - length(n2)) * .55); cc += (uLueur * 1.1 + .10 * (1. - uNuit)) * br * contre * 3.; vec3 loinC = couleurCiel(v); cc = mix(cc, loinC, (k == 0 ? .42 : .16) + .5 * smoothstep(.10, .0, el)); c = mix(c, cc, a); voile = max(voile, a); }
           }
           c += cs * disque * 9. * (1. - voile * .96);
           /* lune avec ses mers */

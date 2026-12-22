@@ -89,6 +89,20 @@ def nuages():
     voile = norme(fbm(u * 1.0, v + fbm(u, v, 3, 200, 3) * .12, 3, 205, 6, .55)); voile = lisse(.52, .95, voile) * (.6 + .4 * norme(fbm(u, v * 1., 16, 210, 3)))
     rel = norme(fbm(u, v, 5, 220, 5)); sauver('nuages.webp', [dens, voile, rel])
 
+def cumulus():
+    """bande de cumulus vus de profil : base plate, choux-fleurs empilés ; R densité, G et B relief pour l'éclairage"""
+    W, H = 2048, 512; r = np.random.default_rng(31); z = np.full((H, W), -1e3, 'f4'); nx = np.zeros((H, W), 'f4'); ny = np.zeros((H, W), 'f4'); pr = np.full((H, W), -1e3, 'f4')
+    def boule(cx, cy, R, prof):
+        m = int(R) + 2; yy, xx = np.mgrid[int(cy) - m:int(cy) + m + 1, int(cx) - m:int(cx) + m + 1]; ok = (yy >= 0) & (yy < H); yy, xx = yy[ok], xx[ok]; dx, dy = (xx - cx) / R, (yy - cy) / R; q = dx * dx + dy * dy; k = q < 1; yy, xx, dx, dy, q = yy[k], xx[k] % W, dx[k], dy[k], q[k]; h = np.sqrt(1 - q) * R + prof; up = h > pr[yy, xx]; pr[yy[up], xx[up]] = h[up]; nx[yy[up], xx[up]] = dx[up]; ny[yy[up], xx[up]] = -dy[up]; z[yy[up], xx[up]] = 1
+    for i in range(11):
+        cx = (i + r.random() * .8) / 11 * W; base = H * (.90 - .10 * r.random()); L = r.uniform(70, 210) * (1.3 if i % 3 == 0 else .8); ht = L * r.uniform(.75, 1.35)
+        for k in range(int(70 + L * .8)):
+            t = r.normal() * .40; e = max(0, 1 - abs(t) ** 1.5); y = r.random() ** 1.3 * ht * e * (.55 + .45 * math.sin(t * 7 + i) ** 2); R = L * (.10 + .20 * r.random()) * (.45 + .55 * e); boule(cx + t * L * 1.15, min(base - y - R * .25, base - R * .55), R, r.random() * L * .25 - y * .12)
+        for k in range(12): boule(cx + r.normal() * L * .75, base - r.random() * 14, 10 + 18 * r.random(), -10)
+    d = (z > 0).astype('f4'); u, v = np.meshgrid(np.arange(W) / W, np.arange(H) / H); f = lambda a, s: ndi.gaussian_filter(a, s, mode=('nearest', 'wrap'))
+    ex, ey = (fbm(u, v * .25, 40, 300, 3) * 13, fbm(u, v * .25, 40, 310, 3) * 13); co = np.stack([np.clip(np.arange(H)[:, None] + ey, 0, H - 1), (np.arange(W)[None] + ex) % W]); g = lambda a: ndi.map_coordinates(a, co, order=1, mode='wrap'); d, nx, ny = g(f(d, 1.6)), g(f(nx, 2.6)), g(f(ny, 2.6)); d *= lisse(0, .05, v) * lisse(1., .93, v)
+    sauver('cumulus.webp', [d, .5 + .5 * nx, .5 + .5 * ny])
+
 # ---------------------------------------------------------------- atlas de feuillage
 CELL, SS = 512, 2
 class Case:
@@ -135,7 +149,14 @@ def feuillage():
             for sgn in (-1, 1):
                 a = -math.pi / 2 + sgn * (1.18 - .62 * t); tt = ton * (.78 + .3 * r.random()); c.feuille(.5, 1 - t * .97, a, max(L, .03), w, (tt * .96, tt, tt * .85), forme, True, creux=sgn * retombe)
         return c.fini()
-    C[4] = fronde(34, .50, .0165, 'lance', .20, .86);
+    c = Case(); nb = 25
+    for k in range(nb):  # palme charnue : folioles larges, coeur vert profond, bord doré
+        t = .04 + .96 * k / (nb - 1); L = .50 * (math.sin(math.pi * min(t * .80 + .20, 1)) ** .62) * (1 - .10 * t) + .03
+        for s in (-1, 1):
+            a = -math.pi / 2 + s * (1.22 - .70 * t); y = 1 - t * .96; v = .9 + .2 * r.random(); g = .86 if s > 0 else 1.
+            c.feuille(.5, y, a, L * (.92 + .12 * r.random()), .031, (.80 * v * g, .66 * v * g, .16), 'lance', False, creux=s * .26)
+            c.feuille(.5, y, a, L * .86, .0255, (.36 * v * g, .56 * v * g, .13), 'lance', False, creux=s * .26); c.feuille(.5, y, a, L * .70, .017, (.17 * v * g, .42 * v * g, .15), 'lance', True, creux=s * .26)
+    c.trait([(.5, 1), (.5, .03)], (.74, .66, .28), .018); C[4] = c.fini()
     # fougère : pennes elles-mêmes découpées
     def fougere(nb, larg, fin):
         c = Case(); c.trait([(.5, 1), (.5, .02)], (.62, .56, .38), .010)
@@ -191,6 +212,6 @@ def feuillage():
         a = np.asarray(i).astype('f4') / 255; m = a[..., 3] > .5; idx = ndi.distance_transform_edt(~m, return_distances=False, return_indices=True); rgb = a[..., :3][idx[0], idx[1]]; A.paste(Image.fromarray((np.dstack([rgb, a[..., 3]]) * 255).astype('u1'), 'RGBA'), ((k % 4) * CELL, (k // 4) * CELL))
     p = os.path.join(SORTIE, 'feuillage.webp'); A.save(p, quality=88, alpha_quality=92, exact=True, method=6); print('feuillage.webp', os.path.getsize(p) // 1024, 'Ko')
 
-TOUT = dict(bruit=bruit, sol=sol, objet=objet, eau=eau, ecume=ecume, nuages=nuages, feuillage=feuillage)
+TOUT = dict(bruit=bruit, sol=sol, objet=objet, eau=eau, ecume=ecume, nuages=nuages, cumulus=cumulus, feuillage=feuillage)
 if __name__ == '__main__':
     for k in (sys.argv[1:] or TOUT): TOUT[k]()

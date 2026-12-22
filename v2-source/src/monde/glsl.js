@@ -12,10 +12,10 @@ export const U = {
   uSoleilCol: { value: new THREE.Color() },
   uZenith: { value: new THREE.Color() }, uMilieu: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() },
   uLueur: { value: new THREE.Color() },                  // halo du soleil dans le ciel et la brume
-  uBrume: { value: 0.00085 }, uBrumeBasse: { value: 0.5 },
+  uBrume: { value: 0.00052 }, uBrumeBasse: { value: 0.5 },
   uNuit: { value: 0 },
   uRelief: { value: null }, uBiome: { value: null }, uCote: { value: null }, uBruit: { value: null },
-  uSolTex: { value: null }, uObjetTex: { value: null }, uEauTex: { value: null }, uEcume: { value: null }, uNuages: { value: null }, uFeuillage: { value: null },
+  uSolTex: { value: null }, uObjetTex: { value: null }, uEauTex: { value: null }, uEcume: { value: null }, uNuages: { value: null }, uCumulus: { value: null }, uFeuillage: { value: null },
   uOmbreLoin: { value: null },                           // hauteur sous laquelle le relief cache le soleil
   uDecalNuage: { value: new THREE.Vector4() },
   uCouverture: { value: 0.5 },
@@ -38,7 +38,7 @@ float sat(float x){ return clamp(x, 0., 1.); }
 /* ciel sans disque solaire ni nuages : sert au dôme, à la brume et aux reflets, donc tout se raccorde */
 vec3 couleurCiel(vec3 d){
   float y = max(d.y, 0.);
-  vec3 c = mix(uHorizon, uMilieu, smoothstep(0., .22, y));
+  vec3 c = mix(uHorizon, uMilieu, smoothstep(0., .17, y));
   c = mix(c, uZenith, smoothstep(.10, .85, y));
   float s = max(dot(normalize(vec3(d.x, max(d.y, 0.), d.z)), uDirSoleil), 0.);
   float bas = 1. - smoothstep(0., .45, y);
@@ -136,8 +136,8 @@ float hauteurMer(vec2 p, float pas, out vec3 h, out float s, out float crete, ou
 /* Couleur du sol : partagée par le terrain et par l'herbe, qui se fond ainsi dans la prairie. */
 export const SOL = /* glsl */`
 uniform sampler2D uBiome;
-const vec3 SABLE = vec3(.830, .640, .390), SABLE2 = vec3(.900, .735, .490), HERBE_S = vec3(.345, .400, .085), HERBE_H = vec3(.105, .260, .050), HERBE_C = vec3(.200, .385, .065),
-  ROCHE = vec3(.300, .262, .225), ROCHE2 = vec3(.155, .140, .140), TERRE = vec3(.420, .265, .130), HUMUS = vec3(.115, .110, .045);
+const vec3 SABLE = vec3(.780, .575, .345), SABLE2 = vec3(.880, .700, .460), HERBE_S = vec3(.330, .360, .065), HERBE_H = vec3(.070, .205, .045), HERBE_C = vec3(.190, .345, .045),
+  ROCHE = vec3(.520, .400, .290), ROCHE2 = vec3(.170, .165, .180), TERRE = vec3(.420, .265, .130), HUMUS = vec3(.115, .110, .045);
 /* b : biome (sable, humidité, chemin, ombre) */
 vec3 teinteHerbe(vec2 p, vec4 b){
   float n = texture2D(uBruit, p * .011).r, m = texture2D(uBruit, p * .043 + .3).g;

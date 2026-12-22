@@ -12,7 +12,7 @@ void RE_Direct_Lambert( const in IncidentLight directLight, const in vec3 geomet
   float nl = dot(geometryNormal, directLight.direction);
   float f = sat((nl + gDouce) / (1. + gDouce)); f = f * f * (3. - 2. * f) * .5 + f * .5;
   reflectedLight.directDiffuse += f * directLight.color * BRDF_Lambert(material.diffuseColor) * mix(1., gOcc, .45);
-  if (gTrans > 0.) { float t = pow(sat(dot(-geometryViewDir, directLight.direction)), 3.) * .9 + sat(-nl) * .5; reflectedLight.directDiffuse += t * gTrans * directLight.color * BRDF_Lambert(material.diffuseColor * vec3(1.15, 1.2, .45)); }
+  if (gTrans > 0.) { float t = pow(sat(dot(-geometryViewDir, directLight.direction)), 3.) * .9 + sat(-nl) * .5; reflectedLight.directDiffuse += t * gTrans * directLight.color * BRDF_Lambert(material.diffuseColor * mix(vec3(1.12, 1.12, .74), vec3(1.0, 1.08, 1.22), smoothstep(.0, .12, material.diffuseColor.b - material.diffuseColor.g))); }
 }
 void RE_IndirectDiffuse_Lambert( const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight ) {
   reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert(material.diffuseColor) * gOcc;
@@ -23,7 +23,7 @@ void RE_IndirectDiffuse_Lambert( const in vec3 irradiance, const in vec3 geometr
 const OMBRE_DIR = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';
 let ECLAIRAGE = THREE.ShaderChunk.lights_fragment_begin;
 if (!ECLAIRAGE.includes(OMBRE_DIR)) throw new Error('Version de three.js inattendue : éclairage modifié');
-ECLAIRAGE = ECLAIRAGE.replace(OMBRE_DIR, 'directLight.color *= mix(( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0, gCouvert, gBord);')
+ECLAIRAGE = ECLAIRAGE.replace(OMBRE_DIR, 'directLight.color *= mix(( directLight.visible && receiveShadow ) ? ombreDouce( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, vDirectionalShadowCoord[ i ] ) : 1.0, gCouvert, gBord);')
   .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gLoin;');
 
 /* Lumière chaude de la lanterne du joueur, calculée ici pour ne pas multiplier les lumières three.js */
@@ -42,7 +42,7 @@ const PROJ = opts => /* glsl */`
     vec3 pied = vec3(0.); float ech = 1.;
   #endif
   pm = modelMatrix * pm; ${opts.pied || ''}
-  ${opts.vent === 'plante' ? `float hv = max(pm.y - pied.y, 0.); pm.xyz = plier(pm.xyz, pied, hv, ${(opts.souplesse ?? 1).toFixed(2)});${opts.feuille ? ` pm.xyz += fremir(pm.xyz, ${(opts.fremit ?? 0.05).toFixed(3)}) * smoothstep(0., .8, hv);` : ''}` : ''}
+  ${opts.vent === 'plante' ? `float hv = max(pm.y - pied.y, 0.); pm.xyz = plier(pm.xyz, pied, hv, ${(opts.souplesse ?? 1).toFixed(2)});${opts.feuille ? ` pm.xyz += fremir(pm.xyz, ${(opts.fremit ?? 0.05).toFixed(3)}) * smoothstep(0., .8, hv) * step(-.5, uv.x);` : ''}` : ''}
   ${opts.vertex || ''}
   vMonde = pm.xyz;
   vec4 mvPosition = viewMatrix * pm; gl_Position = projectionMatrix * mvPosition;
@@ -69,6 +69,12 @@ export function matiere(opts = {}) {
     let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${COMMUN}${OMBRES}\nuniform sampler2D uObjetTex, uSolTex;\nvarying vec3 vMonde; varying vec3 vLocal; varying vec3 vNLocal;\n${opts.parsF || ''}`)
       .replace('#include <lights_lambert_pars_fragment>', LUMIERE)
       .replace('#include <lights_fragment_begin>', ECLAIRAGE)
+      .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>
+        #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+        /* filtre 3 × 3 régulier : pas de grain dans la pénombre */
+        float ombreDouce(sampler2DShadow m, vec2 t, float biais, vec4 c){ c.xyz /= c.w; if (c.x <= .0 || c.x >= 1. || c.y <= .0 || c.y >= 1. || c.z > 1.) return 1.; c.z += biais; vec2 p = 1.15 / t; float s = 0.;
+          for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) s += texture(m, vec3(c.xy + vec2(float(i), float(j)) * p, c.z)) * (i == 0 && j == 0 ? 2. : (i == 0 || j == 0 ? 1.25 : .75)); return s / 10.; }
+        #endif`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + LANTERNE)
       .replace('#include <color_fragment>', /* glsl */`
         #if defined( USE_COLOR_ALPHA )
@@ -81,8 +87,9 @@ export function matiere(opts = {}) {
           float g = ${{ bois: 'texture2D(uObjetTex, vec2(q.x + q.z * .37, q.y) * .55).r * (an.x + an.z) + texture2D(uObjetTex, vec2(q.z, q.x) * .55).r * an.y', peint: 'texture2D(uObjetTex, q.zy * .6).g * an.x + texture2D(uObjetTex, q.xz * .6).g * an.y + texture2D(uObjetTex, q.xy * .6).g * an.z', tissu: 'texture2D(uObjetTex, q.zy * 2.2).b * an.x + texture2D(uObjetTex, q.xz * 2.2).b * an.y + texture2D(uObjetTex, q.xy * 2.2).b * an.z', roche: 'texture2D(uSolTex, q.zy * .28).b * an.x + texture2D(uSolTex, q.xz * .28).b * an.y + texture2D(uSolTex, q.xy * .28).b * an.z' }[opts.matiere]};
           diffuseColor.rgb *= 1. + (g - .5) * ${(opts.forceMat ?? 0.5).toFixed(2)} * presDe; }` : ''}
         ${opts.fragment || ''}`)
+      .replace('#include <map_fragment>', opts.feuille ? 'vec4 tex_ = texture2D(map, vMapUv); if (vMapUv.x < -.5) { tex_ = vec4(1.); } else if (vMapUv.x < 0.) discard; diffuseColor *= tex_;' : '#include <map_fragment>')
       .replace('#include <alphatest_fragment>', opts.feuille ? /* glsl */`
-        { vec2 dT = fwidth(vMapUv) * 2048.; float niveau = max(0., log2(max(dT.x, dT.y))); float a = diffuseColor.a * (1. + niveau * .28);
+        { vec2 dT = vMapUv.x < -.5 ? vec2(0.) : fwidth(vMapUv) * 2048.; float niveau = max(0., log2(max(dT.x, dT.y))); float a = diffuseColor.a * (1. + niveau * .28); if (vMapUv.x > -.5) a *= smoothstep(.30, .95, length(cameraPosition - vMonde));
           #ifdef ALPHA_TO_COVERAGE
             diffuseColor.a = smoothstep(.36, .36 + max(fwidth(a), .02), a); if (diffuseColor.a <= .01) discard;
           #else
@@ -114,6 +121,7 @@ export function profondeur(opts = {}) {
     brancher(s); if (opts.uniformes) Object.assign(s.uniforms, opts.uniformes);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${COMMUN}${VENT}\nvec3 vMonde; vec3 vLocal;\n${opts.parsV || ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvLocal = position;\n${opts.debutV || ''}`).replace('#include <project_vertex>', PROJ({ ...opts, fremit: opts.fremit }));
   };
+  if (opts.feuille) { const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec4 tex_ = texture2D(map, vMapUv); if (vMapUv.x < -.5) tex_ = vec4(1.); diffuseColor *= tex_;'); }; }
   m.customProgramCacheKey = () => 'prof' + JSON.stringify(opts, (k, v) => (k === 'uniformes' ? undefined : v));
   return m;
 }

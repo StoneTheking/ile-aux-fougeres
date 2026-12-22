@@ -246,7 +246,8 @@ def main():
     eau_h = np.full(h.shape, 0.0); vd = np.hypot(X - v[0], Z - v[1]); n1 = fbm(X * .016, Z * .016, 201, 4); n2 = fbm(X * .03, Z * .03, 203, 3); n3 = fbm(X * .07, Z * .07, 205, 2)
     sable = lisse(3.0, 1.7, h + (n3 - .5) * 1.6) * lisse(.9, .5, pente) * (dl > 14) * (dr > 9)
     sable = np.maximum(sable, lisse(4.5, 1, np.abs(dl)) * .8 * lisse(.6, .3, n2)); sable = np.maximum(sable, lisse(12, 2, dg))
-    use = lisse(2.3, .9, dch + (n3 - .5) * 1.3) * lisse(.75, .4, pente); place = lisse(17, 9, np.hypot(X - v[0], Z - v[1]) + (n3 - .5) * 6); use = np.maximum(use, place)
+    use = lisse(2.3, .9, dch + (n3 - .5) * 1.3) * lisse(.75, .4, pente); place = lisse(17, 9, np.hypot(X - v[0], Z - v[1]) + (n3 - .5) * 6); use = np.maximum(use * (1 - .9 * sable), place)
+    for b in json.load(open(os.path.join(ICI, 'village.json')))['batiments']: use = np.maximum(use, lisse(b['rayon'] * .95, b['rayon'] * .6, np.hypot(X - b['pos'][0], Z - b['pos'][1]) + (n3 - .5) * 1.5))
     ouest = lisse(40, -120, X + (n1 - .5) * 120); humide = np.clip(.25 + .55 * ouest + (n1 - .5) * .9 - .3 * lisse(35, 90, h) + .25 * lisse(50, 10, np.abs(dl)), 0, 1)
 
     # ------------------------------------------------------------ placement
@@ -306,7 +307,7 @@ def main():
     semer('rocher', 420, sec * (d > 3) * (h > .4) * (.02 + lisse(.4, .9, pente) + .6 * lisse(60, 100, h) + .12 * lisse(.62, .7, n3)) * hors_village * special, 1.6, (.45, 2.6), 4, chemin=2.8)
     semer('rocher_mer', 90, (dist < -2) * (dist > -34) * lisse(.35, .8, cf), 3, (.8, 3.2), 4, chemin=0)
     semer('buisson', 1000, lisse(2.8, 4, h) * lisse(80, 60, h) * plat * sec * hors_village * (.1 + .9 * lisse(.42, .6, fbm(X * .05, Z * .05, 231, 3))), .95, (.7, 1.5), 3, chemin=1.9)
-    semer('buisson_jungle', 850, jungle * hors_village * (.25 + .75 * lisse(.4, .6, n3)), .9, (.7, 1.5), 2, chemin=1.9)
+    semer('buisson_jungle', 1300, jungle * hors_village * (.25 + .75 * lisse(.4, .6, n3)), .9, (.7, 1.5), 2, chemin=1.9)
     semer('buisson_baies', 90, lisse(3, 4.5, h) * lisse(40, 30, h) * plat * sec * hors_village * lisse(.4, .55, n2), 1.0, (.9, 1.4), 1, chemin=2.2)
     semer('bois_flotte', 60, lisse(.5, .9, h) * lisse(2.4, 1.7, h) * (dist > 2) * (dg > 4) * lisse(.3, .15, pente), 1.3, (.7, 1.5), 2, chemin=1)
     fo = lisse(.3, .55, humide) * lisse(3, 4.5, h) * lisse(85, 65, h) * lisse(.8, .55, pente) * sec
@@ -316,9 +317,9 @@ def main():
             i, j = int((x + 600) / C), int((z + 600) / C); k = int(r * s / C) + 2; J, I = np.mgrid[max(j - k, 0):min(j + k + 1, N), max(i - k, 0):min(i + k + 1, N)]
             w = lisse(r * s * 1.15, r * s * .55, np.hypot(axe[I] - x, axe[J] - z)) * .8; ombre[J, I] = 1 - (1 - ombre[J, I]) * (1 - w)
     ombre = ndi.gaussian_filter(ombre, 1.4)
-    semer('fougere', 2300, fo * (.15 + .85 * np.clip(ombre * 1.4, 0, 1)) * hors_village, .55, (.7, 1.6), 2, dur=False, chemin=1.5)
-    semer('fougere_bleue', 700, fo * lisse(.45, .65, fbm(X * .025, Z * .025, 241, 3)), .55, (.7, 1.5), 1, dur=False, chemin=1.5)
-    semer('grandes_feuilles', 900, jungle * (.2 + .8 * ombre), .7, (.8, 1.6), 2, dur=False, chemin=1.7)
+    semer('fougere', 4200, fo * (.15 + .85 * np.clip(ombre * 1.4, 0, 1)) * hors_village, .55, (.7, 1.6), 2, dur=False, chemin=1.5)
+    semer('fougere_bleue', 1000, fo * lisse(.45, .65, fbm(X * .025, Z * .025, 241, 3)), .55, (.7, 1.5), 1, dur=False, chemin=1.5)
+    semer('grandes_feuilles', 1700, jungle * (.2 + .8 * ombre), .7, (.8, 1.6), 2, dur=False, chemin=1.7)
     pre = lisse(2.7, 3.6, h) * lisse(80, 60, h) * plat * sec
     semer('herbe', 2600, pre * (1 - .7 * ombre) * (1 - use), .5, (.8, 1.5), 2, dur=False, chemin=1.4); semer('herbe_seche', 1300, (lisse(2.0, 2.6, h) * lisse(4.2, 3.2, h) + .5 * lisse(45, 70, h)) * lisse(.8, .5, pente) * sec * lisse(12, 20, dist), .5, (.8, 1.5), 1, dur=False, chemin=1.4)
     semer('hibiscus', 420, lisse(3, 4, h) * lisse(34, 24, h) * plat * sec * lisse(.52, .66, fbm(X * .035, Z * .035, 251, 2)), .8, (.8, 1.3), 2, chemin=1.8)

@@ -22,16 +22,16 @@ export function texture(nom, { repete = true, couleur = false, aniso = 4, flipY 
 
 export async function chargerIle(avance) {
   const f = p => p.then(v => { avance(); return v; });
-  const [info, rel, cot, bio, ouv, nat, bruit, sol, objet, eau, ecume, nuages, feuillage] = await Promise.all([
+  const [info, rel, cot, bio, ouv, nat, bruit, sol, objet, eau, ecume, nuages, cumulus, feuillage] = await Promise.all([
     f(fetch(chemin('monde/ile.json')).then(r => r.json())), f(binaire('relief.binz')), f(binaire('cote.binz')), f(binaire('biome.binz')), f(binaire('ouvert.binz')), f(binaire('nature.binz')),
-    f(texture('bruit.webp')), f(texture('sol.webp', { aniso: 8 })), f(texture('objet.webp')), f(texture('eau.webp', { aniso: 8 })), f(texture('ecume.webp', { aniso: 8 })), f(texture('nuages.webp')), f(texture('feuillage.webp', { repete: false, couleur: true, aniso: 4 }))
+    f(texture('bruit.webp')), f(texture('sol.webp', { aniso: 8 })), f(texture('objet.webp')), f(texture('eau.webp', { aniso: 8 })), f(texture('ecume.webp', { aniso: 8 })), f(texture('nuages.webp')), f(texture('cumulus.webp')), f(texture('feuillage.webp', { repete: false, couleur: true, aniso: 4 }))
   ]);
   ile.info = info;
   const q = new Uint16Array(rel), H = ile.H = new Float32Array(N * N), e = (info.hmax - info.hmin) / 65535;
   for (let i = 0; i < H.length; i++) H[i] = q[i] * e + info.hmin;
   const c = new Int16Array(cot); ile.cote = new Float32Array(c.length); for (let i = 0; i < c.length; i++) ile.cote[i] = c[i] / 100;
   ile.biome = new Uint8Array(bio);
-  const tex = ile.tex = { bruit, sol, objet, eau, ecume, nuages, feuillage };
+  const tex = ile.tex = { bruit, sol, objet, eau, ecume, nuages, cumulus, feuillage };
   // hauteur + normale (demi-flottants, filtrables partout) : R hauteur, G B pente, A ouverture du ciel
   const demi = THREE.DataUtils.toHalfFloat, R = new Uint16Array(N * N * 4), ov = new Uint8Array(ouv);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
