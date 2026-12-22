@@ -23,12 +23,12 @@ export function surfaceEau(x, z) { const d = eauDouce(x, z); if (d !== null) ret
 export const ressac = (x, z) => { const f = fract(phaseRive(x, z, 0)); return f < 0.3 ? f / 0.3 : 1 - (f - 0.3) / 0.7; };
 
 const EAU_F = /* glsl */`
-uniform sampler2D uEauTex, uEcume; uniform vec2 uRideau; uniform vec3 uJoueur; uniform float uReflets;
+uniform sampler2D uEauTex, uEcume; uniform vec2 uRideau; uniform vec3 uJoueur; uniform float uReflets; float uIle = 1.;
 /* relief de l'île reflété : on marche le long du rayon au-dessus de la carte des hauteurs */
 vec3 reflet(vec3 p, vec3 r){
   r.y = max(r.y, .02); r = normalize(r); vec3 c = couleurCiel(r);
   if (uReflets > .5) { float s = 3.; float t = 0.;
-    for (int i = 0; i < 14; i++) { vec3 q = p + r * s; vec2 u = q.xz / 1200. + .5; if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) break; float h = texture2D(uRelief, u).r; if (h > .8 && h + 5. > q.y) { t = 1.; c = mix(mix(vec3(.055, .10, .045), vec3(.17, .16, .14), smoothstep(35., 80., h)) * (uSoleilCol * .75 + uZenith * .7), c, sat(s / 700.)); break; } s = s * 1.36 + 2.; } }
+    for (int i = 0; i < 14; i++) { vec3 q = p + r * s; vec2 u = q.xz / 1200. + .5; if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) break; float h = texture2D(uRelief, u).r; if (h > .8 && h + 5. > q.y) { t = smoothstep(0., 11., h + 5. - q.y) * exp(-s / 340.) * uIle; c = mix(c, mix(mix(vec3(.055, .10, .045), vec3(.17, .16, .14), smoothstep(35., 80., h)) * (uSoleilCol * .75 + uZenith * .7), c, sat(s / 700.)), t); break; } s = s * 1.36 + 2.; } }
   return c;
 }
 vec3 eclats(vec3 n, vec3 v, float puissance){ vec3 h = normalize(uSoleil + v); return uSoleilCol * pow(max(dot(n, h), 0.), puissance); }
@@ -44,7 +44,7 @@ export class Mer {
     for (let j = 0; j < rs.length - 1; j++) for (let i = 0; i < S; i++) { const a = j * S + i, b = j * S + (i + 1) % S, c = a + S, d = b + S; idx.push(a, b, c, b, d, c); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
     this.mat = new THREE.ShaderMaterial({
-      transparent: true, side: THREE.DoubleSide, depthWrite: true, uniforms: { ...U, uReflets: this.uReflets, uCentre: { value: new THREE.Vector2() }, uTrou: { value: new THREE.Vector4(0, 0, 0, 0) }, uTrouCap: { value: 0 } },
+      transparent: true, forceSinglePass: true, side: THREE.DoubleSide, depthWrite: true, uniforms: { ...U, uReflets: this.uReflets, uCentre: { value: new THREE.Vector2() }, uTrou: { value: new THREE.Vector4(0, 0, 0, 0) }, uTrouCap: { value: 0 } },
       vertexShader: COMMUN + RIVAGE + HOULE + /* glsl */`
         uniform vec2 uCentre; varying vec3 vP; varying float vPas;
         void main(){ vec3 p = position; p.xz += uCentre; float d = length(position.xz); vPas = max(.55, d * .042); vec3 h; float s, c, f; p.y = hauteurMer(p.xz, vPas, h, s, c, f); if (d > 900.) p.y = mix(p.y, 0., smoothstep(900., 1400., d)); vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
@@ -69,7 +69,7 @@ export class Mer {
           float k = 1. - exp(-prof * .20); vec3 clair = vec3(.050, .62, .54), moyen = vec3(.006, .300, .335), noir = vec3(.004, .125, .180); vec3 eau = mix(clair, moyen, smoothstep(.0, .55, k)); eau = mix(eau, noir, smoothstep(.45, 1., k));
           float jour = .25 + .75 * max(uSoleil.y, 0.); vec3 col = eau * (lum * .62 * jour + uZenith * .55 + uMilieu * .22 + .012);
           float trav = pow(sat(dot(-V, uSoleil) * .5 + .5), 3.) * sat(yy * 1.1 + .22); col += vec3(.015, .46, .37) * lum * trav * .60; col += vec3(.02, .30, .25) * lum * crete * .5;
-          vec3 R = reflect(-V, N); float fr = .02 + .98 * pow(1. - max(dot(V, N), 0.), 5.); fr = mix(fr, min(fr, .42), loin); fr = min(fr, .72); vec3 ref = reflet(vP, R); col = mix(col, ref, fr * .85);
+          uIle = .12 + .88 * smoothstep(70., 12., s); vec3 R = reflect(-V, N); float fr = .02 + .98 * pow(1. - max(dot(V, N), 0.), 5.); fr = mix(fr, min(fr, .42), loin); fr = min(fr, .72); vec3 ref = reflet(vP, R); col = mix(col, ref, fr * .85);
           /* traînée de lumière et scintillements */
           vec3 Ng = normalize(vec3(N.x * 1.3, 1., N.z * 1.3)); col += eclats(Ng, V, 140.) * .55 * ombre; float sc = texture2D(uEauTex, (vP.xz + uRideau) * .13).b * texture2D(uEauTex, (vP.zx - uRideau * 1.3) * .171).b; col += eclats(Ng, V, 22.) * smoothstep(.40, .52, sc) * 1.7 * ombre * (1. - smoothstep(12., 90., dist));
           /* écume : moutons au large, crête qui casse, dentelle qui se défait, liseré au bord */

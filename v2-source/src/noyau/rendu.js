@@ -29,7 +29,7 @@ export class Rendu {
       void main(){
         vec2 q = v; if (uSousEau > .5) q += vec2(sin(q.y * 22. + uT * 1.7), cos(q.x * 19. + uT * 1.4)) * .0016;
         vec2 e = (v - .5) * vec2(asp, 1.); float r = length(e);
-        if (hublot > 0.) { float k = smoothstep(.36, .52, r) * hublot; q += (v - .5) * k * .05; } if (lunette > 0.) q = .5 + (v - .5) * (1. + .10 * r * r * lunette);
+        if (hublot > 0.) { float k = smoothstep(.36, .52, r * .80) * hublot; q += (v - .5) * k * .05; } if (lunette > 0.) q = .5 + (v - .5) * (1. + .10 * r * r * lunette);
         vec3 c = texture2D(t, q).rgb;
         if (flou > 0.) { for (int i = 0; i < 10; i++) { float a = float(i) * 2.4, d = sqrt(float(i) + .5) * flou * 5.; c += texture2D(t, q + vec2(cos(a), sin(a)) * d * px).rgb; } c /= 11.; }
         c += texture2D(h, q).rgb * kh + texture2D(ry, q).rgb * kr; c *= expo;
@@ -38,7 +38,7 @@ export class Rendu {
         c = mix(vec3(l), c, 1.10 - .22 * uNuit); c = srgb(c); c = mix(c, c * c * (3. - 2. * c), .26);
         c *= 1. - vig * .30 * smoothstep(.45, 1.05, length((v - .5) * vec2(1.15, 1.)));
         c = mix(c, vec3(.05, .24, .32), bleu);
-        if (hublot > 0.) { float m = smoothstep(.470, .462, r); float an = smoothstep(.462, .474, r) * smoothstep(.535, .522, r); float lz = .5 + .5 * dot(normalize(e + 1e-4), normalize(vec2(-.5, .8))); vec3 lai = mix(vec3(.20, .11, .04), vec3(.86, .62, .28), pow(lz, 1.6)) * (.7 + .3 * sin(r * 520.)); float ang = atan(e.y, e.x) * 12. / 6.2832; float vis = smoothstep(.17, .13, length(vec2(fract(ang) - .5, (r - .499) * 26.))); lai = mix(lai, vec3(.95, .78, .45) * (.55 + .6 * lz), vis); vec3 w = mix(vec3(.022, .020, .022), lai, an); c = mix(c, w, (1. - m) * hublot); }
+        if (hublot > 0.) { float r = r * .80; float m = smoothstep(.470, .462, r); float an = smoothstep(.462, .474, r) * smoothstep(.535, .522, r); float lz = .5 + .5 * dot(normalize(e + 1e-4), normalize(vec2(-.5, .8))); vec3 lai = mix(vec3(.20, .11, .04), vec3(.86, .62, .28), pow(lz, 1.6)) * (.7 + .3 * sin(r * 520.)); float ang = atan(e.y, e.x) * 12. / 6.2832; float vis = smoothstep(.17, .13, length(vec2(fract(ang) - .5, (r - .499) * 26.))); lai = mix(lai, vec3(.95, .78, .45) * (.55 + .6 * lz), vis); vec3 w = mix(vec3(.022, .020, .022), lai, an); c = mix(c, w, (1. - m) * hublot); }
         if (lunette > 0.) { float m = smoothstep(.476, .462, r); c = mix(c, vec3(.015, .012, .010) + vec3(.22, .15, .07) * smoothstep(.02, .0, abs(r - .486)), (1. - m) * lunette); c *= 1. - .35 * lunette * smoothstep(.30, .47, r); }
         if (paup > 0.) { float o = (1. - paup) * .72; float y = abs(v.y - .5) + .10 * pow(abs(v.x - .5) * 2., 2.); c *= smoothstep(o + .015, o - .10, y); }
         c *= 1. - noir; c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;

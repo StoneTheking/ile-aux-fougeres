@@ -1,6 +1,6 @@
 /* Petits dessins faits à la volée : enseignes, panneaux, pavillons. */
 import * as THREE from 'three';
-export const POLICE = '"Fougeres Titre", "Georgia", serif';
+export const POLICE = '"Fraunces Variable", Georgia, serif';
 export function toile(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 /** texte peint, un peu irrégulier, sur fond transparent */
 export function textePeint(txt, { w = 512, h = 128, couleur = '#f4e3b4', ombre = 'rgba(20,12,6,.55)', taille = 0.62, police = POLICE } = {}) {

@@ -12,7 +12,7 @@ page.on('console', m => { const t = m.text(); if (!/ReadPixels|GPU stall|vite\]/
 page.on('requestfailed', r => journal.push('échec réseau ' + r.url())); page.on('response', r => { if (r.status() >= 400) journal.push(r.status() + ' ' + r.url()); });
 const t0 = Date.now(); let code = 0;
 try {
-  await page.goto(url); await page.waitForFunction('window.pret === true', null, { timeout: 90000 }); console.log('chargé en', ((Date.now() - t0) / 1000).toFixed(1), 's');
-  for (const s of scenes) { const t = Date.now(); const r = await page.evaluate(s.js); if (r !== undefined && r !== null) console.log(s.nom, '=>', typeof r === 'string' ? r : JSON.stringify(r)); if (s.image !== false) await page.screenshot({ path: `${dossier}/${s.nom}.png`, timeout: 60000 }); console.log('  ', s.nom, ((Date.now() - t) / 1000).toFixed(1), 's'); }
+  await page.goto(url); await page.waitForFunction('window.pret === true || window.erreur === true', null, { timeout: 45000 }); if (await page.evaluate('!!window.erreur')) throw new Error('démarrage interrompu'); console.log('chargé en', ((Date.now() - t0) / 1000).toFixed(1), 's');
+  for (const s of scenes) { const t = Date.now(); const r = await page.evaluate(/await /.test(s.js) ? '(async () => {' + s.js.replace(/;\s*(\[[^;]*\])\s*$/, '; return $1') + '})()' : s.js); if (r !== undefined && r !== null) console.log(s.nom, '=>', typeof r === 'string' ? r : JSON.stringify(r)); if (s.image !== false) await page.screenshot({ path: `${dossier}/${s.nom}.png`, timeout: 60000 }); console.log('  ', s.nom, ((Date.now() - t) / 1000).toFixed(1), 's'); }
 } catch (e) { console.log('ÉCHEC', e.message.slice(0, 1500)); code = 1; }
 console.log(journal.length ? [...new Set(journal)].join('\n').slice(0, 6000) : 'console propre'); await nav.close(); process.exit(code);
