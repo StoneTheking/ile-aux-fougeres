@@ -23,4 +23,5 @@ const pas = dt => { G.dt = dt; G.t += dt; G.image++; U.uT.value = G.t; ciel.maj(
 const rendre = () => { terrain.maj(R.cam.position, true); ombre.maj(R.gl); nature.maj(R.cam, R.q.rayon, true); R.ombreForcee = true; R.dessiner(ciel, false); };
 window.jeu = { cap, village, modele, nature, G, R, U, ciel, ile, hauteur, pas, rendre, vue(x, y, z, tx, ty, tz) { R.cam.position.set(x, y, z); R.cam.lookAt(tx, ty, tz); R.cam.updateMatrixWorld(); } };
 const { Personne, chargerPersonnes } = await import('./vie/personne.js'); Object.assign(window.jeu, { Personne, chargerPersonnes });
+const { Mains } = await import('./jeu/mains.js'), { Joueur } = await import('./jeu/joueur.js'), { Particules } = await import('./monde/particules.js'); const part = new Particules(R.scene), joueur = new Joueur(nature, part), mains = new Mains(R); await mains.charger(null, nature.mm); Object.assign(window.jeu, { mains, joueur, part, rendreM() { terrain.maj(R.cam.position, true); ombre.maj(R.gl); nature.maj(R.cam, R.q.rayon, true); R.ombreForcee = true; R.dessiner(ciel, true); } });
 window.pret = true;
