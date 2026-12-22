@@ -26,7 +26,7 @@ kbd { font: 700 .92em/1 var(--texte); color: var(--encre); background: var(--cre
 #dial li small { opacity: .55; font-weight: 700; } #dial li.oui { background: var(--creme); color: var(--encre); transform: translateX(.5em); }
 /* roue */
 #roue { inset: 0; transition: opacity .14s, visibility .14s; background: radial-gradient(circle at 50% 50%, rgba(8, 26, 34, .66) 0, rgba(8, 26, 34, .48) 32vmin, rgba(8, 26, 34, 0) 62vmin); }
-#roue .c { position: absolute; left: 50%; top: 50%; } #roue .o { position: absolute; width: 5.1em; height: 5.1em; margin: -2.55em; border-radius: 46% 54% 50% 50% / 52% 48% 53% 47%; background: rgba(246, 236, 210, .12); transition: transform .12s, background .12s; display: grid; place-items: center; }
+#roue .c { position: absolute; left: 50%; top: 50%; } #roue .o { position: absolute; width: 5.1em; height: 5.1em; margin: -2.55em; border-radius: 46% 54% 50% 50% / 52% 48% 53% 47%; background: rgba(214, 208, 178, .50); box-shadow: 0 .15em .9em rgba(4, 18, 26, .35); transition: transform .12s, background .12s; display: grid; place-items: center; }
 #roue .o img { width: 4.3em; height: 4.3em; object-fit: contain; } #roue .o b { position: absolute; right: .1em; bottom: .05em; font-size: .92em; background: var(--encre); border-radius: 1em; min-width: 1.6em; text-align: center; padding: .1em .4em; }
 #roue .o.oui { background: var(--creme); transform: scale(1.24); } #roue .n { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 600 1.7em/1.15 var(--titre); text-align: center; width: 9em; text-shadow: 0 .1em .7em rgba(0, 12, 20, .8); }
 /* carte de prise */

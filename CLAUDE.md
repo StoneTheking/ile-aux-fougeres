@@ -1,3 +1,31 @@
+# Version 2 (refonte complète, décembre 2026)
+
+Jeu entièrement refait à neuf, sans rien reprendre de l'ancien. Sources dans `v2-source/`, version construite dans `v2/`.
+
+- En ligne : https://stonetheking.github.io/ile-aux-fougeres/v2/ (l'ancien jeu reste à la racine). Sur `main`, seul le dossier `v2/` est ajouté ; les sources vivent sur la branche `claude/cool-johnson-9036nx`.
+- Lancer : `cd v2-source && npm install && npm run dev`, puis http://127.0.0.1:5173/. Construire : `npm run build` (écrit dans `../v2`).
+- Technique : three.js 0.188 (WebGL2), Vite, three-mesh-bvh. Tout est en français, y compris les noms du code. Unités : 1 = 1 m, x est, z sud, y haut, mer à 0.
+
+| Dossier | Rôle |
+|---|---|
+| `src/noyau` | état `G`, entrées clavier, souris et manette, rendu et post-traitement, son synthétisé, collisions, chargement des modèles |
+| `src/monde` | données de l'île, terrain, mer, ciel, végétation (3 niveaux de détail puis images lointaines), herbe, village, cap et phare, récif, petites scènes (`decor.js`) |
+| `src/vie` | habitants, dialogues (`paroles.js`), oiseaux, papillons, flamants, poules, crabes |
+| `src/jeu` | joueur, mains et objets, inventaire, creuser et lancer, barque, pêche, plongée, banjo, tortue, arrivée, lieux |
+| `src/ui` | menus, roue, carnet, dialogues |
+| `outils/ile.py` | fabrique le relief, les chemins et la végétation (environ 40 s) |
+| `outils/village.json`, `outils/decor.json` | plan du village, petites scènes semées sur l'île |
+| `outils/blender/*.py` | modèles 3D faits sur mesure (module `bpy`), exportés dans `public/modeles` |
+| `outils/essai.mjs` | banc d'essai : joue des scènes sans écran et prend des captures (`?essai` expose `J`, `G`, `avancer(n)`, `voir()`, `simuler()`) |
+
+Outils Python : `python3 -m venv venv && venv/bin/pip install bpy numpy scipy pillow scikit-image numba`.
+
+Règles du projet : aucun message à l'écran hors interactions ; touches affichées en AZERTY ; pas encore d'énigmes, mais `G.sauvegarde.vers`, `cachettes` (dans `ile.json`) et `emettre()` sont prêts à en recevoir ; la qualité passe avant la quantité, et l'île doit rester dense.
+
+---
+
+(La suite de cette fiche décrit l'ancienne version, toujours en ligne à la racine.)
+
 # L'Île aux Fougères — fiche de passation
 
 Projet de jeu d'énigmes à la première personne, dans le navigateur (Three.js r128). Cette fiche est destinée à Claude Code : elle reprend le contexte d'une longue conversation dans l'app Claude.
